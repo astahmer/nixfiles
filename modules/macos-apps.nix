@@ -97,7 +97,7 @@
         "WhatsApp.app" = "${whatsappBin}/Applications/WhatsApp.app";
         "Zed.app" = "${zed}/Applications/Zed.app";
         "noTunes.app" = "${notunes}/Applications/noTunes.app";
-        "shiftshift.app" = "${shiftshift}/Applications/shiftshift.app";
+        # "shiftshift.app" = "${shiftshift}/Applications/shiftshift.app";  # disabled 2026-11-28
         "tldraw offline.app" = "${tldrawOffline}/Applications/tldraw offline.app";
       };
       allMacosAppSources = macosAppSources // config.macosAppSources;
