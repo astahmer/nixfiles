@@ -53,7 +53,9 @@ in
               home.file.".config/karabiner/karabiner.json".source = ./karabiner.json;
             }
           )
-          hm.shiftshift
+          # shiftshift is parked for now (owner, 2026-11-28). The module and its
+          # pinned package stay in the tree; add `hm.shiftshift` back here to
+          # restore the app copy, the `shift` CLI and the LaunchAgent.
           hm.macosApps
           hm.raycastLocalExtensions
           hm.devClis
