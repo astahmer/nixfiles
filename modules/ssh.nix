@@ -24,6 +24,11 @@
           AddKeysToAgent yes
           ${lib.optionalString pkgs.stdenv.isDarwin "UseKeychain yes"}
 
+        Host emi-wsl
+          HostName emi-fixe
+          User emi
+          Port 2222
+
         Host m1-perso
           User ${config.home.username}
           ServerAliveInterval 30
