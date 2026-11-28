@@ -25,7 +25,8 @@
           ${lib.optionalString pkgs.stdenv.isDarwin "UseKeychain yes"}
 
         Host emi-wsl
-          HostName emi-fixe
+          # Tailnet IPv4: the LAN name resolves to IPv6 that the WSL port forward does not serve.
+          HostName 100.118.78.54
           User emi
           Port 2222
 
