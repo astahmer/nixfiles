@@ -30,6 +30,12 @@ Optimize the measured bottleneck, not every imaginable operation. “Fully optim
 6. **Prove it.** Re-run the same workload and compare against baseline. Add or run correctness tests for boundary inputs, ordering, cancellation, errors, races, and resource limits as applicable. Check for regressions in other important metrics.
 7. **Report honestly.** State the bottleneck, change, workload and environment, before/after numbers, trade-offs, validation, and what remains unmeasured. If a reliable baseline or representative workload is unavailable, explain the limitation instead of claiming the code is optimized.
 
+## Mining a reference
+
+- Match the work shape before porting: lazy imports, batching, bounded caches and incremental projections only help where the same work actually occurs.
+- Measure the shipped path on representative data, including cold and warm runs and variance; another project's speedup is a hypothesis, not a baseline.
+- Check the trap: physical chunking versus deferred evaluation, mutable cache keys and invalidation, batching parity and fallback, and virtualization's focus, accessibility and browser-find semantics. Reject noise.
+
 ## Guardrails
 
 - Prefer asymptotic or round-trip reductions before low-level tuning when evidence supports them.
