@@ -325,6 +325,16 @@ in
                   /usr/bin/qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'panels()[0].addWidget("org.astahmer.sleepblock")' || true
                 fi
               '';
+
+              # Baloo's content indexer took ~70% CPU, 0.9 GB RAM and a 2.4 GB index on this build/agent box. With
+              # Indexing-Enabled=false its autostart condition stays false after a reboot; Dolphin and file dialogs
+              # keep working, only full-text desktop search goes. KDE owns the file, so the key is set in place.
+              home.activation.balooOff = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                if command -v balooctl6 >/dev/null 2>&1 && ! grep -q '^Indexing-Enabled=false' "$HOME/.config/baloofilerc" 2>/dev/null; then
+                  balooctl6 disable >/dev/null 2>&1 || true
+                  balooctl6 purge >/dev/null 2>&1 || true
+                fi
+              '';
             }
           )
         ];
