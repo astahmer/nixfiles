@@ -30,6 +30,7 @@ These packages use release archives and the `finalAttrs` pattern:
 | `iris` | IRIS release archive | `nix run nixpkgs#nix-update -- --flake iris` |
 | `lightjj` | lightjj release binary | `nix run nixpkgs#nix-update -- --flake lightjj` |
 | `nub` | Nub prebuilt release archive | `nix run nixpkgs#nix-update -- --flake nub` |
+| `pnpm` | pnpm official standalone release archive (match the pin in the projects that set `packageManager`) | `nix run nixpkgs#nix-update -- --flake pnpm` |
 | `ryu` | jj-ryu release archive | `nix run nixpkgs#nix-update -- --flake ryu --version=unstable` |
 | `zed` | Zed editor prebuilt release bundle | `nix run nixpkgs#nix-update -- --flake zed --use-github-releases --github-releases-limit 100 --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+)$'` |
 
@@ -83,5 +84,5 @@ OpenCode is consumed from that package set, so update it by updating the
 
 ```bash
 nix flake check --no-build --all-systems
-nix build .#codex .#iris .#nub .#ryu --no-link
+nix build .#codex .#iris .#nub .#pnpm .#ryu --no-link
 ```

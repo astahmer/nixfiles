@@ -1,4 +1,4 @@
-{ ... }:
+{ inputs, ... }:
 {
   config.flake.modules.homeManager.shellInteractive =
     {
@@ -534,7 +534,7 @@
         ppnm = "pnpm";
         pn = "pnpm";
         pnp = "pnpm";
-        realpnpm = "${lib.getExe pkgs.pnpm}";
+        realpnpm = "${lib.getExe inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm}";
         pkit = "pik";
         pkil = "pik";
         pdev = "pnpm run dev";

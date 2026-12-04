@@ -118,6 +118,19 @@
       ]
     },
     {
+      "name": "pnpm",
+      "type": "nix-update",
+      "description": "pnpm official standalone release archive",
+      "command": [
+        "nix",
+        "run",
+        "nixpkgs#nix-update",
+        "--",
+        "--flake",
+        "pnpm"
+      ]
+    },
+    {
       "name": "ryu",
       "type": "nix-update",
       "description": "jj-ryu prebuilt release binary",
@@ -476,6 +489,7 @@
           ".#codex",
           ".#iris",
           ".#nub",
+          ".#pnpm",
           ".#ryu",
           ".#zed",
           "--no-link"

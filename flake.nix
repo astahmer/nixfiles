@@ -189,6 +189,7 @@
             pi-watchdog = pkgs'.callPackage ./packages/pi-watchdog { };
             opencode2 = inputs.llm-agents.packages.${system}.opencode2;
             plannotator = pkgs'.callPackage ./packages/plannotator { pkgs = pkgs'; };
+            pnpm = pkgs'.callPackage ./packages/pnpm { };
             ryu = pkgs'.callPackage ./packages/ryu { };
             secret = pkgs'.callPackage ./packages/secret {
               secretSource = "${inputs.secret-cli}/secret";

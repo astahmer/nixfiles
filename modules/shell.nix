@@ -13,6 +13,7 @@ in
     }:
     let
       activationLib = import ../lib/activation.nix { inherit pkgs; };
+      pnpm = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm;
       pnpmHome = "${config.home.homeDirectory}/.local/share/pnpm";
       pnpmBin = "${pnpmHome}/bin";
 
@@ -184,7 +185,7 @@ in
           pkgs.coreutils
           pkgs.git
           pkgs.nodejs_24
-          pkgs.pnpm
+          pnpm
           pkgs.uv
         ];
         text = ''
@@ -315,7 +316,7 @@ in
         nixfilesUpdateAll
         jjPrompt
         pkgs.nodejs_24
-        pkgs.pnpm
+        pnpm
       ]
       ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.llvmPackages.libcxxClang ];
 
