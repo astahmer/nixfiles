@@ -51,12 +51,11 @@
           };
           Service = {
             Type = "simple";
-            WorkingDirectory = stateDir;
+            WorkingDirectory = home;
             Environment = [
               "PATH=${lib.makeBinPath runner.extraPackages}:/usr/bin:/bin"
               "RUNNER_ROOT=${stateDir}"
             ];
-            ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p ${stateDir}";
             ExecStart = "${start}";
             Restart = "on-failure";
             RestartSec = "30s";
