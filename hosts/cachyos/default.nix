@@ -179,10 +179,14 @@ in
               home.homeDirectory = "/home/${username}";
               home.username = username;
               targets.genericLinux.enable = true;
-              # maocode's CLI releases build here since GitHub-hosted jobs are refused for billing (2026-12-02).
-              githubRunner.cachyos = {
+              # maocode's CLI releases build here since GitHub-hosted jobs are refused for billing (2026-12-02). Only
+              # release-cli.yml names `maocode-release` (RELEASE_RUNNER); its jobs run as maocode-runner, which has no
+              # sudo and cannot see /home/astahmer, the fleet keys or mao-writer. docs/github-runner.md.
+              githubRunner.cachyos-maocode-release = {
                 url = "https://github.com/astahmer/maocode";
-                labels = [ "cachyos" ];
+                user = "maocode-runner";
+                labels = [ "maocode-release" ];
+                defaultLabels = false;
               };
               # The Mac runs Claude Code's native installer; here the CLI comes from llm-agents so the
               # DSH runtime's Claude accounts can run `claude auth login`.
