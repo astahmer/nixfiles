@@ -6,6 +6,7 @@
   # by writing a fresh token to `tokenFile` (0600, outside the repo) and restarting the unit:
   #   umask 077; gh api -X POST repos/<owner>/<repo>/actions/runners/registration-token --jq .token > <tokenFile>
   #   rm -f ~/.local/state/github-runner/<name>/.runner; systemctl --user restart github-runner-<name>
+  # nodejs is on PATH because pnpm/action-setup runs `node` before any setup-node step.
   # Jobs run as this user, so only point repositories you own at it. Linger keeps the unit up without a login.
   config.flake.modules.homeManager.githubRunner =
     {
@@ -106,6 +107,7 @@
                   jq
                   gh
                   awscli2
+                  nodejs
                 ];
                 description = "Tools on the jobs' PATH ahead of the host's /usr/bin.";
               };
