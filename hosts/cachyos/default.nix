@@ -46,6 +46,7 @@ in
           hm.iris
           hm.work
           hm.dshRuntime
+          hm.githubRunner
 
           (
             { pkgs, ... }:
@@ -178,6 +179,11 @@ in
               home.homeDirectory = "/home/${username}";
               home.username = username;
               targets.genericLinux.enable = true;
+              # maocode's CLI releases build here since GitHub-hosted jobs are refused for billing (2026-12-02).
+              githubRunner.cachyos = {
+                url = "https://github.com/astahmer/maocode";
+                labels = [ "cachyos" ];
+              };
               # The Mac runs Claude Code's native installer; here the CLI comes from llm-agents so the
               # DSH runtime's Claude accounts can run `claude auth login`.
               home.packages = [ inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code ];
