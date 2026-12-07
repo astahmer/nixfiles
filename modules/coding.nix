@@ -8,6 +8,7 @@ in
     let
       packages = inputs.self.packages.${pkgs.stdenv.hostPlatform.system};
       calldiff = packages.calldiff;
+      cf = packages.cf;
       devenv = packages.devenv;
       nub = packages.nub;
       cursorAgent = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}."cursor-agent";
@@ -51,6 +52,7 @@ in
         pkgs.fresh-editor
         lightjj
         calldiff
+        cf
         pkgs."jj-starship"
         pkgs.jq
         pkgs.httpie

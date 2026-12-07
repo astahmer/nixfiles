@@ -162,6 +162,7 @@
 
           packages = {
             calldiff = pkgs'.callPackage ./packages/calldiff { };
+            cf = pkgs'.callPackage ./packages/cf { };
             codex = pkgs'.callPackage ./packages/codex { };
             configure-nix-cache = nixfilesConfigureNixCache;
             # The upstream flake patches nixpkgs as an evaluation input. That
