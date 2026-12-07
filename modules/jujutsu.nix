@@ -1,11 +1,11 @@
-{ ... }:
+{ inputs, ... }:
 {
   config.flake.modules.homeManager.jujutsu =
     { pkgs, ... }:
     {
       programs.jujutsu = {
         enable = true;
-        package = pkgs.jujutsu;
+        package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.jujutsu;
         settings = {
           user = {
             name = "Alexandre Stahmer";
@@ -26,6 +26,8 @@
 
           revsets = {
             log = "connected(@ | ancestors(remote_bookmarks()) | bookmarks())";
+            # jj 0.48 parents `jj workspace add` on the closest immutable ancestor; keep the pre-0.48 parent (@-).
+            workspace-add = "@-";
           };
 
           ui = {

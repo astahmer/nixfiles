@@ -178,6 +178,7 @@
             jjw = pkgs'.callPackage ./packages/jjw {
               jjwSource = inputs.jjw;
             };
+            jujutsu = pkgs'.callPackage ./packages/jujutsu { };
             lightjj = pkgs'.callPackage ./packages/lightjj { pkgs = pkgs'; };
             mise = pkgs'.callPackage ./packages/mise { };
             mistral-vibe = pkgs'.callPackage ./packages/mistral-vibe {
