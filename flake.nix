@@ -208,6 +208,7 @@
             ghui = pkgs'.callPackage ./packages/ghui { pkgs = pkgs'; };
             notunes = pkgs'.callPackage ./packages/notunes { };
             recordly = pkgs'.callPackage ./packages/recordly { };
+            nearfield-fast = pkgs'.callPackage ./packages/nearfield-fast { };
             secretbar = pkgs'.callPackage ./packages/secretbar {
               secretbarSource = "${inputs.secret-cli}/secretbar";
             };
