@@ -9,7 +9,10 @@
     }:
     {
       # Owns ~/.ssh/config: connection policy and peer aliases only — private
-      # key materialization lives in the bitwarden module's activation step.
+      # key materialization lives in the bitwarden module's activation step,
+      # which is macOS-only (its `secret` CLI does not build on Linux). So the
+      # default account key is named only on Darwin: on Linux the file would
+      # not exist, and ssh would warn `no such identity` on every connection.
       #
       # Peer aliases resolve through Tailscale MagicDNS's search domain, so no
       # FQDNs are committed (repo is public). Entries ship to every machine
@@ -19,7 +22,7 @@
         Include ~/.orbstack/ssh/config
 
         Host *
-          IdentityFile ~/.ssh/id_ed25519
+          ${lib.optionalString pkgs.stdenv.isDarwin "IdentityFile ~/.ssh/id_ed25519"}
           UserKnownHostsFile ~/.ssh/known_hosts ~/.ssh/known_hosts.github
           AddKeysToAgent yes
           ${lib.optionalString pkgs.stdenv.isDarwin "UseKeychain yes"}
@@ -41,12 +44,13 @@
           ServerAliveCountMax 3
       ''
       # maocode is private and this Linux machine has no account key, so it
-      # reaches the repository with a read-only deploy key: `github.com-maocode`
-      # is the same host, offering only that key. GitHub matches a deploy key to
-      # its one repository, so it stays useless for anything else. The key file
-      # is generated on the machine, never committed.
+      # reaches the repository with a read-only deploy key. GitHub matches a
+      # deploy key to its one repository, so it stays useless for anything
+      # else; the key file is generated on the machine, never committed. Both
+      # the plain host and the `github.com-maocode` alias offer that one key, so
+      # a tool that spells `git@github.com:` directly still fetches.
       + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-        Host github.com-maocode
+        Host github.com github.com-maocode
           HostName github.com
           User git
           IdentityFile ~/.ssh/maocode_deploy
