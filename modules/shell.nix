@@ -16,6 +16,10 @@ in
       pnpm = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm;
       pnpmHome = "${config.home.homeDirectory}/.local/share/pnpm";
       pnpmBin = "${pnpmHome}/bin";
+      # The pnpm-managed global bin dir also holds pnpm's own shims, so a
+      # self-installed pnpm there shadows the pinned release (mao doctor reads
+      # the first pnpm on PATH). The pinned release goes first.
+      pnpmNixBin = "${pnpm}/bin";
 
       nixProfileBins = [
         "${config.home.profileDirectory}/bin"
@@ -194,7 +198,7 @@ in
           pnpm_home="''${PNPM_HOME:-$HOME/.local/share/pnpm}"
           export PNPM_HOME="$pnpm_home"
           export PNPM_STORE_DIR="''${PNPM_STORE_DIR:-$pnpm_home/store}"
-          export PATH="$PNPM_HOME/bin:$PATH"
+          export PATH="${pnpmNixBin}:$PNPM_HOME/bin:$PATH"
 
           mkdir -p "$PNPM_HOME/bin" "$PNPM_STORE_DIR"
 
@@ -486,7 +490,7 @@ in
       home.activation.warnMissingBootstrapTools = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         ${nixPathSetup}
         export PNPM_HOME="${pnpmHome}"
-        export PATH="${pnpmBin}:$PATH"
+        export PATH="${pnpmNixBin}:${pnpmBin}:$PATH"
         missing_tools=""
         for tool in ${lib.concatStringsSep " " bootstrapTools}; do
           if ! command -v "$tool" >/dev/null 2>&1; then
@@ -501,7 +505,7 @@ in
       home.activation.executorSeed = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         ${lib.optionalString executorEnabled ''
             . ${activationLib}
-            export PATH="${pkgs.nodejs_24}/bin:${pnpmBin}:$PATH"
+            export PATH="${pkgs.nodejs_24}/bin:${pnpmNixBin}:${pnpmBin}:$PATH"
 
             setup_file="${config.home.homeDirectory}/.executor/setup.ts"
             executor_config="${config.home.homeDirectory}/.executor/executor.jsonc"

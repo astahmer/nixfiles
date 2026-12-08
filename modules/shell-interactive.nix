@@ -10,6 +10,10 @@
     let
       pnpmHome = "${config.home.homeDirectory}/.local/share/pnpm";
       pnpmBin = "${pnpmHome}/bin";
+      # The pnpm-managed global bin dir also holds pnpm's own shims, so a
+      # self-installed pnpm there shadows the pinned release (mao doctor reads
+      # the first pnpm on PATH). The pinned release goes first.
+      pnpmNixBin = "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm}/bin";
 
       nixProfileBins = [
         "${config.home.profileDirectory}/bin"
@@ -445,7 +449,7 @@
         ${nixPathSetup}
         export PNPM_HOME="${pnpmHome}"
         export PNPM_STORE_DIR="${pnpmHome}/store"
-        export PATH="${pnpmBin}:$PATH"
+        export PATH="${pnpmNixBin}:${pnpmBin}:$PATH"
 
         shopt -s histappend
         PROMPT_COMMAND="''${PROMPT_COMMAND:+$PROMPT_COMMAND; }history -a; history -n"
@@ -474,7 +478,7 @@
           ${nixPathSetup}
           export PNPM_HOME="${pnpmHome}"
           export PNPM_STORE_DIR="${pnpmHome}/store"
-          export PATH="${pnpmBin}:$PATH"
+          export PATH="${pnpmNixBin}:${pnpmBin}:$PATH"
 
           setopt APPEND_HISTORY
           setopt INC_APPEND_HISTORY
