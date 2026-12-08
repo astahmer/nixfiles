@@ -55,7 +55,35 @@
           User git
           IdentityFile ~/.ssh/maocode_deploy
           IdentitiesOnly yes
+
+        # This Linux machine reaches the fleet with a key it generates itself
+        # (`ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_fleet`), never committed.
+        # The Macs' authorized_keys accept that one key; offering nothing else
+        # here keeps the shared vault key out of the exchange. `m4-work` is the
+        # M4's MagicDNS name, `mac-1` its LAN name, `m4-pro` the older alias.
+        Host m1-perso m4-pro m4-work mac-1 emi-wsl
+          IdentityFile ~/.ssh/id_ed25519_fleet
+          IdentitiesOnly yes
       '';
+
+      # The other direction: the Macs accept this Linux machine's fleet key so
+      # it can reach them. `from=` pins the key to the tailnet's own ranges (the
+      # CGNAT block and Tailscale's IPv6 prefix), so it cannot be used from
+      # anywhere else. The append is idempotent and keeps the entries the
+      # Bitwarden module adds for the shared vault key.
+      home.activation = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+        sshFleetAuthorizedKey = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          authorizedKeys="$HOME/.ssh/authorized_keys"
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          touch "$authorizedKeys"
+          chmod 600 "$authorizedKeys"
+          if ! ${pkgs.gnugrep}/bin/grep -qF " cachyos-fleet" "$authorizedKeys"; then
+            echo 'from="100.64.0.0/10,fd7a:115c:a1e0::/48" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKy3boHAFaB8/DyncnxVqQwnqfBK1ii0gxBoJ3NqO6hE cachyos-fleet' >> "$authorizedKeys"
+            echo "nixfiles: authorized the cachyos fleet key" >&2
+          fi
+        '';
+      };
 
       # GitHub's published host keys (https://api.github.com/meta), so a machine
       # with no known_hosts entry can clone over SSH without a trust-on-first-use
