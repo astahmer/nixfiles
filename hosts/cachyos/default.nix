@@ -345,6 +345,31 @@ in
                   balooctl6 purge >/dev/null 2>&1 || true
                 fi
               '';
+
+              # Idle suspend stays on (PowerDevil, 15 min on AC); work keeps the box awake by holding logind's sleep:idle
+              # block inhibitor while it runs: landq gates, remote-test runs, maocode's keep-awake. Polkit treats SSH
+              # sessions as non-local, where inhibit-block-sleep needs an admin, so this rule grants it to the login
+              # user. /etc is root's: the activation installs it through `sudo -n` and only warns when sudo asks.
+              home.activation.maocodeInhibitPolkit =
+                let
+                  rule = pkgs.writeText "50-maocode-inhibit.rules" ''
+                  // nixfiles hosts/cachyos: let astahmer hold logind sleep/idle block inhibitors from SSH sessions (polkit treats them as
+                  // non-local, where inhibit-block-sleep needs an admin). maocode landers, remote test runs and maocode servers keep the box
+                  // awake only while they work; PowerDevil honours a sleep block and may still suspend once it is released.
+                  polkit.addRule(function (action, subject) {
+                    if ((action.id == "org.freedesktop.login1.inhibit-block-sleep" || action.id == "org.freedesktop.login1.inhibit-block-idle") && subject.user == "astahmer") {
+                      return polkit.Result.YES;
+                    }
+                  });
+                  '';
+                  dest = "/etc/polkit-1/rules.d/50-maocode-inhibit.rules";
+                in
+                inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                  if ! /usr/bin/sudo -n /usr/bin/cmp -s ${rule} ${dest} 2>/dev/null; then
+                    /usr/bin/sudo -n /usr/bin/install -m 644 -o root -g root ${rule} ${dest} \
+                      || echo "maocode-inhibit: install ${rule} as ${dest} with sudo so SSH work can block idle suspend" >&2
+                  fi
+                '';
             }
           )
         ];
