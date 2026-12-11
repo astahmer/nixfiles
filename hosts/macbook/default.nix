@@ -53,6 +53,24 @@ in
               home.file.".config/karabiner/karabiner.json".source = ./karabiner.json;
             }
           )
+          (
+            { ... }:
+            {
+              # m1-perso is the landing gate host: on AC it must never idle-sleep (battery and display sleep stay as
+              # they are). This config also runs on the owner's Mac, so it acts only on m1's LocalHostName. pmset
+              # writes root's settings: the activation uses `sudo -n` and only prints the command when sudo asks.
+              home.activation.landerAcNoSleep = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                if [ "$(/usr/sbin/scutil --get LocalHostName 2>/dev/null)" = "Alexandres-MacBook-Pro" ]; then
+                  ac="$(/usr/bin/pmset -g custom | /usr/bin/sed -n '/^AC Power:/,$p')"
+                  if ! printf '%s\n' "$ac" | /usr/bin/grep -qE '^ sleep +0$' \
+                    || ! printf '%s\n' "$ac" | /usr/bin/grep -qE '^ disksleep +0$'; then
+                    /usr/bin/sudo -n /usr/bin/pmset -c sleep 0 disksleep 0 2>/dev/null \
+                      || echo "lander-ac-no-sleep: run 'sudo pmset -c sleep 0 disksleep 0' so m1 never sleeps on AC" >&2
+                  fi
+                fi
+              '';
+            }
+          )
           # shiftshift is parked for now (owner, 2026-11-28). The module and its
           # pinned package stay in the tree; add `hm.shiftshift` back here to
           # restore the app copy, the `shift` CLI and the LaunchAgent.
