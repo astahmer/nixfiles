@@ -191,6 +191,15 @@ in
               # The Mac runs Claude Code's native installer; here the CLI comes from llm-agents so the
               # DSH runtime's Claude accounts can run `claude auth login`.
               home.packages = [ inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code ];
+              # `ssh cachyos codex` runs bash with sshd's PATH (/usr/local/sbin:/usr/local/bin:/usr/bin) and reads no
+              # startup file: Arch builds bash without SSH_SOURCE_BASHRC. Fleet tools call codex that way, so link the
+              # profile's codex into /usr/local/bin; the link follows every generation. /usr is root's: `sudo -n`, warn on refusal.
+              home.activation.codexOnSshPath = inputs.home-manager.lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+                if [ "$(/usr/bin/readlink /usr/local/bin/codex 2>/dev/null)" != "$HOME/.nix-profile/bin/codex" ]; then
+                  /usr/bin/sudo -n /usr/bin/ln -sfn "$HOME/.nix-profile/bin/codex" /usr/local/bin/codex \
+                    || echo "codex-on-ssh-path: run sudo ln -sfn $HOME/.nix-profile/bin/codex /usr/local/bin/codex" >&2
+                fi
+              '';
               home.file.".config/autostart/tailscale-systray.desktop".text = ''
                 [Desktop Entry]
                 Type=Application
