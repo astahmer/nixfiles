@@ -380,16 +380,16 @@ in
               # 2026-12-12 03:24 the box suspended under a helper's plain-ssh scratch `mao serve` + headless Chromium:
               # only tools that wrap themselves in systemd-inhibit kept it awake. This watcher holds one logind sleep
               # block while the box is in use (a live SSH session, recent work under a scratch/CI/verify dir, a recent
-              # vitest/playwright/scratch `mao serve`, or load > 2) and drops it when idle, so idle suspend still
+              # vitest/playwright/scratch `notre serve`, or load > 2) and drops it when idle, so idle suspend still
               # happens. PowerDevil maps a logind `sleep` block to "interrupt session" and an `idle` block to "keep the
-              # screen on", so only `sleep` is taken. Processes older than MAOCODE_BUSY_MAX_AGE are ignored so orphans
-              # cannot pin the box awake forever; the persistent live servers (~/.maocode*, mao-live) never count.
+              # screen on", so only `sleep` is taken. Processes older than NOTRECODE_BUSY_MAX_AGE are ignored so orphans
+              # cannot pin the box awake forever; persistent servers (including pre-rename homes) never count.
               systemd.user.services.maocode-busy-inhibit =
                 let
                   watcher = pkgs.writeShellScript "maocode-busy-inhibit" ''
                     set -u
-                    interval="''${MAOCODE_BUSY_INTERVAL:-60}"
-                    max_age="''${MAOCODE_BUSY_MAX_AGE:-21600}"
+                    interval="''${NOTRECODE_BUSY_INTERVAL:-''${MAOCODE_BUSY_INTERVAL:-60}}"
+                    max_age="''${NOTRECODE_BUSY_MAX_AGE:-''${MAOCODE_BUSY_MAX_AGE:-21600}}"
                     state="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/maocode-busy"
                     holder=""
 
@@ -427,7 +427,8 @@ in
 
                     persistent_home() {
                       case "$1" in
-                        "" | "$HOME"/.maocode* | "$HOME"/fleet/mao-live-home*) return 0 ;;
+                        "" | "$HOME"/.notrecode* | "$HOME"/.maocode*) return 0 ;;
+                        "$HOME"/fleet/mao-live-home* | "$HOME"/fleet/mao-coord-home*) return 0 ;;
                       esac
                       return 1
                     }
@@ -439,7 +440,7 @@ in
                         cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null) || continue
                         cwd="''${cwd% (deleted)}"
                         case "$cwd" in
-                          "$HOME"/scratch* | "$HOME"/fleet/ci* | /tmp/maocode-verify-*)
+                          "$HOME"/scratch* | "$HOME"/fleet/ci* | /tmp/notrecode-verify-* | /tmp/maocode-verify-*)
                             echo "pid $pid in $cwd"
                             return 0
                             ;;
@@ -450,7 +451,11 @@ in
                             return 0
                             ;;
                           *"mao serve"* | *"notre serve"*)
-                            home=$(tr '\0' '\n' 2>/dev/null <"/proc/$pid/environ" | sed -n 's/^\(MAOCODE\|NOTRECODE\)_HOME=//p')
+                            home=$(tr '\0' '\n' 2>/dev/null <"/proc/$pid/environ" | /usr/bin/awk '
+                              sub(/^MAOCODE_HOME=/, "") { old = $0; next }
+                              sub(/^NOTRECODE_HOME=/, "") { current = $0 }
+                              END { print current != "" ? current : old }
+                            ')
                             if ! persistent_home "$home"; then
                               echo "pid $pid: notre serve $home"
                               return 0
