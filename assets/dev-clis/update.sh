@@ -56,7 +56,10 @@ fi
 
 if [ "${#completion_args[@]}" -gt 0 ]; then
   mkdir -p "$completion_dir"
-  "$launcher" "${completion_args[@]}" >"$completion_dir/_$name.tmp"
+  # A private home: a completions run must never touch (or migrate) the real one.
+  completion_home="$(mktemp -d)"
+  NOTRECODE_HOME="$completion_home" "$launcher" "${completion_args[@]}" >"$completion_dir/_$name.tmp"
+  rm -rf "$completion_home"
   mv "$completion_dir/_$name.tmp" "$completion_dir/_$name"
 fi
 

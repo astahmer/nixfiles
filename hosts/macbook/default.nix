@@ -92,15 +92,15 @@ in
               # dshfiles telemetry reaches the in-DSH Traces panel in-process; set this only to export elsewhere.
               dsh.otelExport.enable = false;
 
-              # `mao` follows main@origin from a workspace nobody edits; `mao-update` moves it.
-              devClis.mao = {
+              # `notre` (NOTREcode) follows main@origin from a workspace nobody edits; `notre-update` moves it.
+              devClis.notre = {
                 checkout = "~/dev/maocode-main";
                 repo = "~/dev/maocode";
                 track = "main@origin";
                 entry = "apps/cli/src/main.ts";
                 # About 65 % fewer instructions per call than the sources.
                 bundle = {
-                  entry = "apps/cli/dist/mao.mjs";
+                  entry = "apps/cli/dist/notre.mjs";
                   stamp = "apps/cli/dist/.source-commit";
                   build = "node apps/cli/build.ts --no-binaries";
                 };

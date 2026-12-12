@@ -449,10 +449,10 @@ in
                             echo "pid $pid: ''${args:0:80}"
                             return 0
                             ;;
-                          *"mao serve"*)
-                            home=$(tr '\0' '\n' 2>/dev/null <"/proc/$pid/environ" | sed -n 's/^MAOCODE_HOME=//p')
+                          *"mao serve"* | *"notre serve"*)
+                            home=$(tr '\0' '\n' 2>/dev/null <"/proc/$pid/environ" | sed -n 's/^\(MAOCODE\|NOTRECODE\)_HOME=//p')
                             if ! persistent_home "$home"; then
-                              echo "pid $pid: mao serve $home"
+                              echo "pid $pid: notre serve $home"
                               return 0
                             fi
                             ;;
