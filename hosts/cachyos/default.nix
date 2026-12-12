@@ -379,6 +379,134 @@ in
                       || echo "maocode-inhibit: install ${rule} as ${dest} with sudo so SSH work can block idle suspend" >&2
                   fi
                 '';
+
+              # 2026-12-12 03:24 the box suspended under a helper's plain-ssh scratch `mao serve` + headless Chromium:
+              # only tools that wrap themselves in systemd-inhibit kept it awake. This watcher holds one logind sleep
+              # block while the box is in use (a live SSH session, recent work under a scratch/CI/verify dir, a recent
+              # vitest/playwright/scratch `mao serve`, or load > 2) and drops it when idle, so idle suspend still
+              # happens. PowerDevil maps a logind `sleep` block to "interrupt session" and an `idle` block to "keep the
+              # screen on", so only `sleep` is taken. Processes older than MAOCODE_BUSY_MAX_AGE are ignored so orphans
+              # cannot pin the box awake forever; the persistent live servers (~/.maocode*, mao-live) never count.
+              systemd.user.services.maocode-busy-inhibit =
+                let
+                  watcher = pkgs.writeShellScript "maocode-busy-inhibit" ''
+                    set -u
+                    interval="''${MAOCODE_BUSY_INTERVAL:-60}"
+                    max_age="''${MAOCODE_BUSY_MAX_AGE:-21600}"
+                    state="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/maocode-busy"
+                    holder=""
+
+                    release() {
+                      if [ -n "$holder" ]; then
+                        kill "$holder" 2>/dev/null
+                        wait "$holder" 2>/dev/null
+                        holder=""
+                      fi
+                    }
+                    trap 'release; rm -f "$state"; exit 0' TERM INT
+
+                    # A session counts only when it runs something besides sshd itself: DSH on the Mac keeps an
+                    # `ssh -N -L` tunnel to dsh-runtime open all day, and that alone must not keep the box awake.
+                    ssh_session() {
+                      local id rest service status scope pid comm
+                      while read -r id rest; do
+                        service=$(/usr/bin/loginctl show-session "$id" -p Service --value 2>/dev/null)
+                        status=$(/usr/bin/loginctl show-session "$id" -p State --value 2>/dev/null)
+                        [ "$service" = sshd ] && [ "$status" != closing ] || continue
+                        scope=$(/usr/bin/loginctl show-session "$id" -p Scope --value 2>/dev/null)
+                        while read -r pid; do
+                          comm=$(cat "/proc/$pid/comm" 2>/dev/null) || continue
+                          case "$comm" in
+                            sshd*) ;;
+                            *)
+                              echo "ssh session $id ($comm)"
+                              return 0
+                              ;;
+                          esac
+                        done 2>/dev/null <"/sys/fs/cgroup/user.slice/user-$(id -u).slice/$scope/cgroup.procs"
+                      done < <(/usr/bin/loginctl list-sessions --no-legend 2>/dev/null)
+                      return 1
+                    }
+
+                    persistent_home() {
+                      case "$1" in
+                        "" | "$HOME"/.maocode* | "$HOME"/fleet/mao-live-home*) return 0 ;;
+                      esac
+                      return 1
+                    }
+
+                    work_process() {
+                      local pid age args cwd home
+                      while read -r pid age args; do
+                        [ "$age" -le "$max_age" ] || continue
+                        cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null) || continue
+                        cwd="''${cwd% (deleted)}"
+                        case "$cwd" in
+                          "$HOME"/scratch* | "$HOME"/fleet/ci* | /tmp/maocode-verify-*)
+                            echo "pid $pid in $cwd"
+                            return 0
+                            ;;
+                        esac
+                        case "$args" in
+                          *vitest* | *playwright*)
+                            echo "pid $pid: ''${args:0:80}"
+                            return 0
+                            ;;
+                          *"mao serve"*)
+                            home=$(tr '\0' '\n' 2>/dev/null <"/proc/$pid/environ" | sed -n 's/^MAOCODE_HOME=//p')
+                            if ! persistent_home "$home"; then
+                              echo "pid $pid: mao serve $home"
+                              return 0
+                            fi
+                            ;;
+                        esac
+                      done < <(/usr/bin/ps -u "$(id -u)" -o pid=,etimes=,args=)
+                      return 1
+                    }
+
+                    high_load() {
+                      local one
+                      read -r one _ </proc/loadavg
+                      if /usr/bin/awk -v l="$one" 'BEGIN { exit !(l > 2) }'; then
+                        echo "load $one"
+                        return 0
+                      fi
+                      return 1
+                    }
+
+                    while :; do
+                      if reason=$(ssh_session || work_process || high_load); then
+                        if [ -z "$holder" ] || ! kill -0 "$holder" 2>/dev/null; then
+                          /usr/bin/systemd-inhibit --what=sleep --mode=block --who=maocode-busy \
+                            --why="box in use: $reason" sleep infinity &
+                          holder=$!
+                          echo "holding sleep block: $reason"
+                        fi
+                        printf 'busy %s\n' "$reason" >"$state"
+                      else
+                        if [ -n "$holder" ]; then
+                          echo "idle, releasing sleep block"
+                        fi
+                        release
+                        printf 'idle\n' >"$state"
+                      fi
+                      sleep "$interval" &
+                      wait $!
+                    done
+                  '';
+                in
+                {
+                  Unit.Description = "Hold a logind sleep block while cachyos is in use (SSH, scratch work, tests, load)";
+                  Service = {
+                    Type = "simple";
+                    ExecStart = "${pkgs.bash}/bin/bash ${watcher}";
+                    Environment = [ "PATH=${pkgs.coreutils}/bin:${pkgs.gnused}/bin:/usr/bin" ];
+                    Restart = "always";
+                    RestartSec = "10s";
+                    KillMode = "control-group";
+                  };
+                  Install.WantedBy = [ "default.target" ];
+                };
             }
           )
         ];
