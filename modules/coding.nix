@@ -11,7 +11,8 @@ in
       cf = packages.cf;
       devenv = packages.devenv;
       nub = packages.nub;
-      cursorAgent = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}."cursor-agent";
+      agents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+      cursorAgent = agents."cursor-agent";
       mistralVibe = packages."mistral-vibe";
       ghui = packages.ghui;
       hunk = packages.hunk;
@@ -19,7 +20,7 @@ in
       lightjj = packages.lightjj;
       plannotator = packages.plannotator;
       codex = packages.codex;
-      # Only OpenCode 2 is installed; llm-agents still ships it as `opencode2`.
+      # Keep the explicit v2 release channel under the standard command.
       opencode = pkgs.writeShellScriptBin "opencode" ''
         exec ${lib.getExe' packages.opencode2 "opencode2"} "$@"
       '';
@@ -34,7 +35,8 @@ in
       home.packages = [
         pkgs.bat
         pkgs.gh
-        pkgs."github-copilot-cli"
+        agents.claude-code
+        agents.copilot-cli
         cursorAgent
         agent
         mistralVibe

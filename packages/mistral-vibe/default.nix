@@ -1,4 +1,4 @@
-# mistral-vibe 3.1.5 pins agent-client-protocol==0.11.0, but llm-agents still
+# mistral-vibe 3.2.3 pins agent-client-protocol==1.0.0, but llm-agents still
 # packages 0.10.1 for it. 0.10.1 has no `AcpMcpServer`, so `vibe acp` fails on
 # import and DSH's ACP bridge cannot spawn it. The wheel is pure Python, so
 # swap the dependency instead of rebuilding vibe from source.
@@ -17,25 +17,25 @@ let
 
   agentClientProtocol = python.pkgs.buildPythonPackage {
     pname = "agent-client-protocol";
-    version = "0.11.0";
+    version = "1.0.0";
     format = "wheel";
 
     src = python.pkgs.fetchPypi {
       pname = "agent_client_protocol";
-      version = "0.11.0";
+      version = "1.0.0";
       format = "wheel";
       dist = "py3";
       python = "py3";
       abi = "none";
       platform = "any";
-      hash = "sha256-LYVwzUkR+K+furSAj3sF8JIEp1bzRsdAns3K4/N82y8=";
+      hash = "sha256-F5wUJmmXhBQ47hUkWiZo0xssaVwTv/h9AcNuAWGF3dA=";
     };
 
     dependencies = [ python.pkgs.pydantic ];
 
     pythonImportsCheck = [
       "acp"
-      "acp.helpers"
+      "acp.agent"
       "acp.schema"
     ];
 
