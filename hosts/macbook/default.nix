@@ -45,6 +45,7 @@ in
           hm.cliTools
           hm.work
           hm.iris
+          hm.testRemoteWorker
           (
             { pkgs, ... }:
             {
