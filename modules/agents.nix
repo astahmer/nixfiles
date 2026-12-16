@@ -16,6 +16,25 @@ in
       executorScopeDir = executorDir;
       localAgentsSrc = lib.cleanSource ../assets/.agents;
 
+      # Owner rules for scoped checks and one-pass landing until they are in
+      # the pinned agents input. The assertions make a pin refresh that moves
+      # either anchored paragraph fail loudly instead of silently dropping them.
+      pinnedContract = builtins.readFile "${inputs.agents}/AGENTS.md";
+      scopedChecksRule = "6. Run `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm fmt` once before the final summary, not after each change.";
+      fleetChecksRule = "6. Run only the narrowest scoped checks; never run full suites on the local orchestrator machine, and run checks on remote fleet hosts when the project provides a remote runner.";
+      oneLandAnchor = "5. After a rebase, check `jj log -r 'conflicts()'`. Resolve conflicts on the target line.";
+      oneLandRule = "6. Land all ready work in one queue pass: green lines land, fix every red together in one pass and requeue, and rely on the land lock instead of polling for \"no land running\". Agents may land themselves.";
+      globalContract =
+        assert lib.assertMsg (lib.hasInfix scopedChecksRule pinnedContract)
+          "modules/agents.nix: the scoped-checks paragraph moved in the pinned agents input; update the owner rule overlay";
+        assert lib.assertMsg (lib.hasInfix oneLandAnchor pinnedContract)
+          "modules/agents.nix: the Version control tail moved in the pinned agents input; update the owner rule overlay";
+        builtins.replaceStrings
+          [ scopedChecksRule oneLandAnchor ]
+          [ fleetChecksRule (oneLandAnchor + "\n" + oneLandRule) ]
+          pinnedContract;
+      globalContractFile = pkgs.writeText "global-AGENTS.md" globalContract;
+
       # Base = the pinned astahmer/AGENTS repo (global contract + portable
       # skills); overlay = the Nix-local assets/.agents tree (machine-specific
       # skills and preferences), then the emilint lint rule sources. The
@@ -23,7 +42,7 @@ in
       # machine-specific skills.
       agentsWithSkillOverlays = pkgs.runCommandLocal "agents-with-overlays" { } ''
         mkdir -p "$out/skills"
-        cp "${inputs.agents}/AGENTS.md" "$out/AGENTS.md"
+        cp "${globalContractFile}" "$out/AGENTS.md"
         cp -R --no-preserve=mode "${inputs.agents}/.agents/skills/." "$out/skills/"
 
         # emilint owns executable lint assets and their companion guidance. The
