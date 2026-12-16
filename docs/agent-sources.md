@@ -21,9 +21,7 @@ the emilint and calldiff skills, and deploys the result to:
 - `~/.cursor/rules` (the Nix-local condensed rule files)
 
 `modules/agents.nix` assembles those layers before Home Manager deploys them
-to `~/.agents`, and patches the owner's scoped-check and one-pass landing
-rules into the copied global contract until they live in the `agents`
-repository. Projects outside Nix should consume `agents` directly and add
+to `~/.agents`. Projects outside Nix should consume `agents` directly and add
 `emilint` with pnpm:
 
 ```bash

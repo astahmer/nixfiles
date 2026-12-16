@@ -3,11 +3,11 @@
     "agents": {
       "flake": false,
       "locked": {
-        "lastModified": 1794331990,
-        "narHash": "sha256-z1MdFTMWG8M+SYlXGgJ0rzUDYnzpeXDn1T9FBS0Fty4=",
+        "lastModified": 1797442616,
+        "narHash": "sha256-sXIcVjTlNpKxRkmqv6OzKYXQuY3zlferc7m1v0RS2AQ=",
         "owner": "astahmer",
         "repo": "AGENTS",
-        "rev": "7322ab73a929b693a1ac36a7018d5f306bef4b69",
+        "rev": "e0691aa77740ed6371cc09593769f9e9d1a367a0",
         "type": "github"
       },
       "original": {
