@@ -160,7 +160,8 @@ def check_buffer(filter_):
 
 
 def main():
-    filter_ = nearfield.Nearfield(model="fast")
+    # Keep separation and leveling intact; restore some consonant detail.
+    filter_ = nearfield.Nearfield(model="fast", post=nearfield.Post(tilt_db=-1.5))
     if sys.argv[1:] == ["--check"]:
         audio = np.zeros(MODEL_RATE, dtype=np.float32)
         filtered = np.concatenate((filter_.process(audio), filter_.flush()))
