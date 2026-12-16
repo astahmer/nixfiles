@@ -5,6 +5,14 @@ login. Apply the profile with `nixapply`. Allow **Nearfield Fast** to use the
 microphone when macOS asks. This app opens the microphone while running, but
 processes audio locally in memory and does not record or transmit it.
 
+On the MacBook profile the default is the hybrid engine: Inworld supplies the
+audio and Nearfield Fast decides when to pass it to BlackHole. The detector
+looks ahead briefly to keep the start of sentences. The hybrid runs until
+paused or quit; there is no timed switch back. If it cannot keep up on
+startup or repeatedly drops audio, it switches to standalone Fast. Both
+models and binary wheels are pinned in Nix and run offline. Set
+`services.nearfieldFast.enableHybrid = false;` to use only Fast.
+
 The **NF** menu shows the status and lets you pause, start, or quit. If no
 virtual audio device is installed, install the official
 [BlackHole 2ch driver](https://existential.audio/blackhole/) once with admin

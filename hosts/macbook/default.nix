@@ -90,7 +90,10 @@ in
               # native copier disabled because GUI packages stay out of the
               # profile to avoid duplicate app discovery.
               targets.darwin.copyApps.enable = false;
-              services.nearfieldFast.enable = true;
+              services.nearfieldFast = {
+                enable = true;
+                enableHybrid = true;
+              };
 
               # dshfiles telemetry reaches the in-DSH Traces panel in-process; set this only to export elsewhere.
               dsh.otelExport.enable = false;

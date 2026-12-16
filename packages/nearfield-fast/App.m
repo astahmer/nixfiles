@@ -59,7 +59,8 @@
                 if (message.length == 0) return;
                 NSLog(@"%@", [message stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]);
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if ([message containsString:@"Nearfield Fast ready"]) owner.state.title = @"Nearfield Fast → BlackHole 2ch";
+                    if ([message containsString:@"Hybrid READY"]) owner.state.title = @"Inworld + Nearfield → BlackHole 2ch";
+                    else if ([message containsString:@"Nearfield Fast ready"]) owner.state.title = @"Nearfield Fast → BlackHole 2ch";
                     else if ([message containsString:@"BlackHole 2ch not found"]) owner.state.title = @"Install BlackHole 2ch, then select Start";
                 });
             };

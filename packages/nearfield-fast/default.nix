@@ -5,6 +5,7 @@
   makeWrapper,
   python312,
   unzip,
+  enableHybrid ? false,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -21,7 +22,16 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [ makeWrapper unzip ];
   strictDeps = true;
   dontFixup = true; # Preserve the signatures and install names of binary wheels.
-  wheels = map fetchurl (builtins.fromJSON (builtins.readFile ./wheels.json));
+  wheels =
+    map fetchurl (
+      (builtins.fromJSON (builtins.readFile ./wheels.json))
+      ++ lib.optionals enableHybrid (builtins.fromJSON (builtins.readFile ./hybrid-wheels.json))
+    );
+  hybridWeights = fetchurl {
+    url = "https://huggingface.co/inworld/voice-isolator/resolve/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/denoiser_realtime.safetensors";
+    name = "inworld-denoiser-realtime.safetensors";
+    sha256 = "76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f";
+  };
 
   buildPhase = ''
     runHook preBuild
@@ -35,7 +45,7 @@ stdenv.mkDerivation (finalAttrs: {
     app="$out/Applications/Nearfield Fast.app/Contents"
     mkdir -p "$site" "$app/MacOS" "$app/Resources" "$out/libexec"
     for wheel in $wheels; do
-      unzip -q "$wheel" -d "$site"
+      unzip -oq "$wheel" -d "$site"
     done
     cp -R src/nearfield "$site/"
     cp LICENSE "$out/lib/nearfield-fast/LICENSE"
@@ -46,7 +56,22 @@ stdenv.mkDerivation (finalAttrs: {
       --set PYTHONNOUSERSITE 1 \
       --set PYTHONDONTWRITEBYTECODE 1 \
       --add-flags ${./engine.py}
-    printf '%s' "$out/libexec/nearfield-fast-engine" > "$app/Resources/engine-path.txt"
+    engine="$out/libexec/nearfield-fast-engine"
+    ${lib.optionalString enableHybrid ''
+      makeWrapper ${lib.getExe python312} "$out/libexec/nearfield-hybrid-engine" \
+        --set PYTHONPATH "$site" \
+        --set PYTHONNOUSERSITE 1 \
+        --set PYTHONDONTWRITEBYTECODE 1 \
+        --set HF_HUB_OFFLINE 1 \
+        --set HF_HUB_DISABLE_TELEMETRY 1 \
+        --set INWORLD_MODEL ${finalAttrs.hybridWeights} \
+        --set NEARFIELD_ENGINE ${./engine.py} \
+        --set NEARFIELD_FAST "$engine" \
+        --add-flags ${./.}/hybrid-engine.py
+      engine="$out/libexec/nearfield-hybrid-engine"
+      "$engine" --gate-only
+    ''}
+    printf '%s' "$engine" > "$app/Resources/engine-path.txt"
     /usr/bin/codesign --force --sign - "$out/Applications/Nearfield Fast.app"
     "$out/libexec/nearfield-fast-engine" --check
     runHook postInstall

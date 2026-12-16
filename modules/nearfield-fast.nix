@@ -8,11 +8,14 @@
     }:
     let
       cfg = config.services.nearfieldFast;
-      app = pkgs.callPackage ../packages/nearfield-fast { };
+      app = pkgs.callPackage ../packages/nearfield-fast { inherit (cfg) enableHybrid; };
       name = "Nearfield Fast.app";
     in
     {
-      options.services.nearfieldFast.enable = lib.mkEnableOption "Nearfield Fast at macOS login";
+      options.services.nearfieldFast = {
+        enable = lib.mkEnableOption "Nearfield Fast at macOS login";
+        enableHybrid = lib.mkEnableOption "continuous Inworld audio with the Nearfield Fast voice gate";
+      };
 
       config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isAarch64 && pkgs.stdenv.hostPlatform.isDarwin) {
         macosAppSources.${name} = "${app}/Applications/${name}";
