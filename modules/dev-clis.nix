@@ -53,6 +53,7 @@
               "bundle_entry=${lib.escapeShellArg (bundleField cli "entry")}"
               "bundle_stamp=${lib.escapeShellArg (bundleField cli "stamp")}"
               "source_env=${envName name}_SOURCE"
+              "node_args=(${lib.escapeShellArgs cli.nodeArgs})"
               (builtins.readFile ../assets/dev-clis/common.sh)
               (builtins.readFile ../assets/dev-clis/launcher.sh)
             ];
@@ -138,6 +139,11 @@
                     };
                   }
                 );
+              };
+              nodeArgs = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "Node flags the launcher passes before the entry's own shebang flags; the folder of a `--diagnostic-dir=` flag is created (mode 700) when missing.";
               };
               completions = lib.mkOption {
                 type = lib.types.listOf lib.types.str;

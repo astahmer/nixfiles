@@ -113,6 +113,11 @@ in
                 repo = "~/dev/maocode";
                 track = "main@origin";
                 entry = "apps/cli/src/main.ts";
+                # A serve that nears its heap limit writes up to two snapshots before it dies, so an OOM names its retainer.
+                nodeArgs = [
+                  "--heapsnapshot-near-heap-limit=2"
+                  "--diagnostic-dir=/Users/${username}/.notrecode/diagnostics"
+                ];
                 # About 65 % fewer instructions per call than the sources.
                 bundle = {
                   entry = "apps/cli/dist/notre.mjs";

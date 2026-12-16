@@ -1,7 +1,7 @@
 # Runs a local checkout's prebuilt bundle when its stamp names the checked-out
 # commit, else the live source entry: any cwd, arguments, stdin, exit code and
 # signals pass through `exec`. Extra settings: entry, update_env, track_ref,
-# repo_git, hint_stamp, git_bin, bundle_entry, bundle_stamp, source_env.
+# repo_git, hint_stamp, git_bin, bundle_entry, bundle_stamp, source_env, node_args.
 
 script="$checkout/$entry"
 
@@ -96,5 +96,12 @@ case "$shebang" in
   "#!/usr/bin/env -S node "*) read -r -a runtime_args <<<"${shebang#"#!/usr/bin/env -S node "}" ;;
 esac
 
+# Node writes nothing into a missing --diagnostic-dir, so create it first.
+for arg in "${node_args[@]}"; do
+  case "$arg" in
+    --diagnostic-dir=*) [ -d "${arg#--diagnostic-dir=}" ] || (umask 077 && mkdir -p "${arg#--diagnostic-dir=}") ;;
+  esac
+done
+
 export "${update_env}=$name-update"
-exec "$node" "${runtime_args[@]}" "$script" "$@"
+exec "$node" "${node_args[@]}" "${runtime_args[@]}" "$script" "$@"
