@@ -10,7 +10,8 @@ an edit, the right Node version, any working directory.
    checkout's entry file with the checkout's Node. Arguments, stdin, the exit
    code and signals pass straight through.
 2. `<name>-update`: moves the checkout to its tracked revision, reinstalls its
-   dependencies and refreshes the cached zsh completion.
+   dependencies and refreshes the cached zsh completion. `--rev <commit>`
+   moves it to that commit instead; the next plain run returns to the track.
 
 ## Add a CLI
 
@@ -113,3 +114,8 @@ against a fake checkout and fnm tree: exact version, same-major fallback, a
 missing major, missing dependencies, the checkout override, shebang flags, and
 bundle selection (matching stamp, `<NAME>_SOURCE`, checkout override, newer
 commit, branch `HEAD`, missing bundle).
+
+`assets/dev-clis/test-update.sh` (also run by `nixcheck`) drives
+`<name>-update` against a scratch jj repository with a git origin: following
+the track, `--rev` to an older commit and back, an unknown commit, and bad
+arguments.
