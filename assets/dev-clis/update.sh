@@ -2,7 +2,32 @@
 # dedicated jj workspace nobody edits), reinstalls its dependencies and
 # refreshes the zsh completion. Extra settings: repo, track, launcher,
 # completion_args (array), completion_dir, build, bundle_build, bundle_stamp,
-# bundle_log.
+# bundle_log. `--rev <commit>` moves the checkout to that commit instead of
+# the track (the land queue pins landers to the probated build); the next
+# plain run returns to the track.
+
+usage() {
+  echo "usage: $name-update [--rev <commit>]" >&2
+  exit 2
+}
+target="$track"
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --rev)
+      [ "$#" -ge 2 ] && [ -n "$2" ] || usage
+      target="$2"
+      shift 2
+      ;;
+    *)
+      echo "$name-update: unknown argument $1" >&2
+      usage
+      ;;
+  esac
+done
+if [ "$target" != "$track" ] && [ -z "$track" ]; then
+  echo "$name-update: --rev needs a tracked checkout; $name has no track configured" >&2
+  exit 1
+fi
 
 if [ -n "$track" ]; then
   if [ ! -e "$checkout" ]; then
@@ -11,7 +36,7 @@ if [ -n "$track" ]; then
       exit 1
     fi
     jj -R "$repo" git fetch
-    jj -R "$repo" workspace add --name "$(basename "$checkout")" --revision "$track" "$checkout"
+    jj -R "$repo" workspace add --name "$(basename "$checkout")" --revision "$target" "$checkout"
   else
     jj -R "$checkout" workspace update-stale >/dev/null
     jj -R "$checkout" git fetch
@@ -20,8 +45,13 @@ if [ -n "$track" ]; then
       echo "hint: move them to another workspace (jj -R $checkout log -r @), then run $name-update again" >&2
       exit 1
     fi
-    if [ "$(jj -R "$checkout" log --no-graph -r '@-' -T 'commit_id')" != "$(jj -R "$checkout" log --no-graph -r "$track" -T 'commit_id')" ]; then
-      jj -R "$checkout" new "$track"
+    if ! target_id="$(jj -R "$checkout" log --no-graph -r "$target" -T 'commit_id' 2>/dev/null)"; then
+      echo "$name-update: $target is not in $checkout after a fetch" >&2
+      echo "hint: push it first, or run $name-update without --rev to follow $track" >&2
+      exit 1
+    fi
+    if [ "$(jj -R "$checkout" log --no-graph -r '@-' -T 'commit_id')" != "$target_id" ]; then
+      jj -R "$checkout" new "$target"
     fi
   fi
 fi
