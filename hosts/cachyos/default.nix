@@ -47,6 +47,26 @@ in
           hm.work
           hm.dshRuntime
           hm.githubRunner
+          hm.devClis
+
+          {
+            # The land queue pins this lander to the probated build with `notre-update --rev <sha>`.
+            devClis.notre = {
+              checkout = "~/dev/maocode-main";
+              repo = "~/dev/maocode";
+              track = "main@origin";
+              entry = "apps/cli/src/main.ts";
+              bundle = {
+                entry = "apps/cli/dist/notre.mjs";
+                stamp = "apps/cli/dist/.source-commit";
+                build = "node apps/cli/build.ts --no-binaries";
+              };
+              completions = [
+                "completions"
+                "zsh"
+              ];
+            };
+          }
 
           (
             { pkgs, ... }:
