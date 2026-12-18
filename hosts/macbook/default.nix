@@ -79,6 +79,7 @@ in
           hm.nearfieldFast
           hm.raycastLocalExtensions
           hm.devClis
+          hm.notreFleetWorker
 
           (
             { ... }:
@@ -93,6 +94,14 @@ in
               services.nearfieldFast = {
                 enable = true;
                 enableHybrid = true;
+              };
+
+              # m1 joins the fleet the M4's `notre serve` coordinates; the M4 itself is the coordinator, not a worker.
+              notreFleetWorker = {
+                enable = true;
+                coordinator = "ws://m4-work:7350";
+                workerId = "m1-perso";
+                onlyLocalHostName = "Alexandres-MacBook-Pro";
               };
 
               # dshfiles telemetry reaches the in-DSH Traces panel in-process; set this only to export elsewhere.
