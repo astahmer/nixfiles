@@ -48,8 +48,16 @@ in
           hm.dshRuntime
           hm.githubRunner
           hm.devClis
+          hm.notreFleetWorker
 
           {
+            # cachyos joins the fleet the M4's `notre serve` coordinates, next to its land-queue lander role.
+            notreFleetWorker = {
+              enable = true;
+              coordinator = "ws://m4-work:7350";
+              workerId = "cachyos";
+            };
+
             # The land queue pins this lander to the probated build with `notre-update --rev <sha>`.
             devClis.notre = {
               checkout = "~/dev/maocode-main";
