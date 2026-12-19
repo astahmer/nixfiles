@@ -88,8 +88,9 @@ in
               # maocode-serve.service, which ran a copied pre-rename `mao` binary whose data file today's build does
               # not open. It serves ~/dev as its default project: notre refuses $HOME and its own home as one. Its home
               # is under ~/.notrecode*, which the busy-inhibit watcher counts as a persistent server, so an idle server
-              # never keeps the box awake.
-              systemd.user.services.notre-serve = {
+              # never keeps the box awake. Name, NOTRECODE_SERVE_UNIT and NotifyAccess match what `notre serve install`
+              # writes, so `notre serve restart` and a takeover after `notre-update` stay inside this unit.
+              systemd.user.services.notrecode-serve = {
                 Unit = {
                   Description = "NOTREcode server (notre serve on 100.117.188.61:7340)";
                   After = [ "network-online.target" ];
@@ -100,8 +101,10 @@ in
                     "NO_COLOR=1"
                     "NOTRECODE_HOME=${serveHome}"
                     "NOTRECODE_PROJECT=${home}/dev"
+                    "NOTRECODE_SERVE_UNIT=notrecode-serve.service"
                     "PATH=${profileBin}:/usr/local/bin:/usr/bin:/bin"
                   ];
+                  NotifyAccess = "all";
                   ExecStartPre = "/usr/bin/mkdir -p ${serveHome}";
                   ExecStart = "${profileBin}/notre serve --host 100.117.188.61 --port 7340";
                   Restart = "on-failure";
