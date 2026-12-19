@@ -1098,6 +1098,28 @@ describe("daemon mode (bw serve over a unix socket)", () => {
     expect(existsSync(join(tmp, ".config/secret/daemon/daemon.json"))).toBe(false);
   });
 
+  test("concurrent commands with no daemon start a single bw serve", async () => {
+    runSecret({ args: ["lock"] });
+    resetFile(fakeLog);
+    const runs = Array.from({ length: 6 }, () =>
+      Bun.spawn([...secretCommand, "get", "github-token"], {
+        cwd: projectDir,
+        env: sharedEnv,
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "ignore",
+      }),
+    );
+    const outputs = await Promise.all(
+      runs.map(async (run) => (await new Response(run.stdout).text()).replace(/\n+$/, "")),
+    );
+    expect(outputs).toEqual(Array.from({ length: 6 }, () => "old-pass"));
+    // Each racer unlinked the socket and spawned its own daemon; all but the last kept running unreachable (8 on the m4,
+    // 2026-12-20).
+    expect(countLines(fakeLog, "-- serve --")).toBe(1);
+    expect(runSecret({ args: ["lock"] }).exitCode).toBe(0);
+  });
+
   test("Touch ID helper keeps its token out of stdout and leaves a reusable unlocked daemon", () => {
     expect(runSecret({ args: ["unlock", "--helper"] }).stdout).toBe("");
     expect(runSecret({ args: ["status"] }).stdout).toBe(daemonStatus);

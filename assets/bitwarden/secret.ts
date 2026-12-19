@@ -59,6 +59,7 @@ const sessionPath = process.env.SECRET_SESSION_FILE || join(home, ".config", "se
 const daemonDir = join(home, ".config", "secret", "daemon");
 const daemonStatePath = join(daemonDir, "daemon.json");
 const daemonSocketPath = join(daemonDir, "bw.sock");
+const daemonStartLockPath = join(daemonDir, "start.lock");
 const DAEMON_HOST = "localhost";
 const DAEMON_PORT = 8087;
 const daemonEnabled = (): boolean => process.env.SECRET_DAEMON !== "0";
@@ -808,12 +809,61 @@ const daemonStop = (): void => {
   }
 };
 
+const daemonUp = async (): Promise<boolean> => {
+  const state = readDaemonState();
+  if (!state) return false;
+  const res = await daemonRequest(state.socket, "GET", "/status");
+  return res?.status === 200;
+};
+
+const lockHolderAlive = (): boolean => {
+  try {
+    process.kill(Number(readFileSync(daemonStartLockPath, "utf8")), 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// Concurrent commands each unlinked the shared socket and spawned their own
+// `bw serve`; every daemon but the last kept running, unreachable (8 on one
+// machine). One start at a time, and a waiter reuses the daemon it finds up.
 const daemonStart = async (): Promise<boolean> => {
   try {
     mkdirSync(daemonDir, { recursive: true, mode: 0o700 });
   } catch {
     return false;
   }
+  const deadline = Date.now() + 15_000;
+  while (true) {
+    try {
+      writeFileSync(daemonStartLockPath, String(process.pid), { flag: "wx", mode: 0o600 });
+      break;
+    } catch {
+      if (!lockHolderAlive()) {
+        try {
+          unlinkSync(daemonStartLockPath);
+        } catch {
+          // another waiter took it
+        }
+        continue;
+      }
+      if (Date.now() > deadline) return false;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  try {
+    return (await daemonUp()) || (await spawnDaemon());
+  } finally {
+    try {
+      unlinkSync(daemonStartLockPath);
+    } catch {
+      // already gone
+    }
+  }
+};
+
+const spawnDaemon = async (): Promise<boolean> => {
   try {
     unlinkSync(daemonSocketPath);
   } catch {
