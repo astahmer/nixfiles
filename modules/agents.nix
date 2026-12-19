@@ -159,10 +159,23 @@ in
               cd "$HOME"
               bin="$HOME/.nix-profile/bin"
               launcher="$HOME/.local/libexec/starboard-mcp"
-              claude_config="''${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
-              if ! ${pkgs.jq}/bin/jq -e '.mcpServers.starboard' "$claude_config" >/dev/null 2>&1; then
-                nixfiles_step starboard claude 20s "$bin/claude" mcp add --scope user starboard -- "$launcher"
-              fi
+              for profile in "$HOME" "''${CLAUDE_CONFIG_DIR:-}" \
+                "$HOME"/.dsh/plugins/ai-accounts/homes/claude_* \
+                "''${NOTRECODE_HOME:-$HOME/.notrecode}"/ai-accounts/profiles/claude/*; do
+                [ -d "$profile" ] || continue
+                [ "$profile" != "''${NOTRECODE_HOME:-$HOME/.notrecode}/ai-accounts/profiles/claude/backups" ] || continue
+                claude_config="$profile/.claude.json"
+                if ! ${pkgs.jq}/bin/jq -e '.mcpServers.starboard' "$claude_config" >/dev/null 2>&1; then
+                  (
+                    if [ "$profile" = "$HOME" ]; then
+                      unset CLAUDE_CONFIG_DIR
+                    else
+                      export CLAUDE_CONFIG_DIR="$profile"
+                    fi
+                    nixfiles_step starboard claude 20s "$bin/claude" mcp add --scope user starboard -- "$launcher"
+                  )
+                fi
+              done
               nixfiles_step starboard codex 20s "$bin/codex" mcp add starboard -- "$launcher"
               if [ -x "$bin/notre" ]; then
                 notre_flags=(--json)
