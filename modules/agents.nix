@@ -12,9 +12,25 @@ in
     }:
     let
       executorDir = "${config.home.homeDirectory}/.executor";
-      packages = inputs.self.packages.${pkgs.stdenv.hostPlatform.system};
       executorScopeDir = executorDir;
       localAgentsSrc = lib.cleanSource ../assets/.agents;
+      activationLib = import ../lib/activation.nix { inherit pkgs; };
+      # The Mac profile supplies the Bitwarden-backed secret command.
+      starboardEnabled = pkgs.stdenv.hostPlatform.isDarwin;
+      starboardMcp = pkgs.writeShellScript "starboard-mcp" ''
+        set -euo pipefail
+        cd "$HOME"
+        export PATH="${pkgs.coreutils}/bin:/usr/bin:/bin"
+        if ! STARBOARD_API_TOKEN="$(
+          "$HOME/.nix-profile/bin/secret" get --config "$HOME/.config/secret/config.json" starboard-api-token |
+            ${pkgs.gawk}/bin/awk '/^sb_live_[A-Za-z0-9_-]{43}$/ { token=$0; count++ } END { if (count != 1) exit 1; print token }'
+        )"; then
+          echo "Starboard: unlock Bitwarden with secret unlock --store and check STARBOARD_API_TOKEN." >&2
+          exit 1
+        fi
+        export API_ACCESS_TOKEN="$STARBOARD_API_TOKEN"
+        exec ${pkgs.mcp-proxy}/bin/mcp-proxy --transport streamablehttp --log-level ERROR https://stars.astahmer.dev/mcp
+      '';
 
       # Base = the pinned astahmer/AGENTS repo (global contract + portable
       # skills); overlay = the Nix-local assets/.agents tree (machine-specific
@@ -23,7 +39,19 @@ in
       # machine-specific skills.
       agentsWithSkillOverlays = pkgs.runCommandLocal "agents-with-overlays" { } ''
         mkdir -p "$out/skills"
-        cp "${inputs.agents}/AGENTS.md" "$out/AGENTS.md"
+        cp --no-preserve=mode "${inputs.agents}/AGENTS.md" "$out/AGENTS.md"
+        ${lib.optionalString starboardEnabled ''
+          cat >> "$out/AGENTS.md" <<'STARS'
+
+          ## GitHub stars
+
+          When looking for libraries or reference implementations, search the owner's
+          GitHub stars with Starboard's `search_entries` tool. Try a short keyword per
+          query. Use `list_providers` for the GitHub provider ID and `get_entry` for details.
+          On the NOTREcode gateway, use `tools.call` with operation
+          `mcp.starboard.search_entries` and input `{"query":"local-first"}`.
+          STARS
+        ''}
         cp -R --no-preserve=mode "${inputs.agents}/.agents/skills/." "$out/skills/"
 
         # emilint owns executable lint assets and their companion guidance. The
@@ -46,11 +74,11 @@ in
         cp "${inputs.emilint}/CATALOG.md" "$out/skills/antislop/"
         cat >> "$out/skills/antislop/SKILL.md" <<'EFFECT_SECTION'
 
-## Effect profile
+        ## Effect profile
 
-The Effect rules are no longer a separately selectable skill: they live in
-[EFFECT.md](EFFECT.md), with executable rules and fixtures under `effect/`.
-EFFECT_SECTION
+        The Effect rules are no longer a separately selectable skill: they live in
+        [EFFECT.md](EFFECT.md), with executable rules and fixtures under `effect/`.
+        EFFECT_SECTION
 
         # Machine-specific overlays win over the shared base; copied last so
         # the curated `antislop/EFFECT.md` survives. The upstream catalog now
@@ -120,6 +148,37 @@ EFFECT_SECTION
       home.file.".codex/AGENTS.md".source = "${agentsWithSkillOverlays}/AGENTS.md";
       home.file.".cursor/rules".source = ../assets/.cursor/rules;
       home.file.".claude/settings.json".source = ../assets/.claude/settings.json;
+      home.file.".local/libexec/starboard-mcp" = lib.mkIf starboardEnabled {
+        source = starboardMcp;
+      };
+      home.activation.starboardMcp = lib.mkIf starboardEnabled (
+        lib.hm.dag.entryAfter [ "linkGeneration" "codexConfig" "secretGlobalConfig" ] ''
+          if [ "''${DRY_RUN:-0}" != 1 ]; then
+            (
+              . ${activationLib}
+              cd "$HOME"
+              bin="$HOME/.nix-profile/bin"
+              launcher="$HOME/.local/libexec/starboard-mcp"
+              claude_config="''${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
+              if ! ${pkgs.jq}/bin/jq -e '.mcpServers.starboard' "$claude_config" >/dev/null 2>&1; then
+                nixfiles_step starboard claude 20s "$bin/claude" mcp add --scope user starboard -- "$launcher"
+              fi
+              nixfiles_step starboard codex 20s "$bin/codex" mcp add starboard -- "$launcher"
+              if [ -x "$bin/notre" ]; then
+                notre_flags=(--json)
+                if [ -f "''${NOTRECODE_HOME:-$HOME/.notrecode}/servers/served.json" ]; then
+                  notre_flags+=(--remote)
+                fi
+                if ! nixfiles_step starboard inspect 60s "$bin/notre" mcp servers config "''${notre_flags[@]}" |
+                  ${pkgs.jq}/bin/jq -e --arg launcher "$launcher" 'any(.[]; .server.name == "starboard" and .server.transport.command == $launcher)' >/dev/null; then
+                  nixfiles_step starboard notre 60s "$bin/notre" mcp add starboard --replace "''${notre_flags[@]}" -- "$launcher" |
+                    ${pkgs.jq}/bin/jq -r '"starboard: NOTREcode \(.state), \(.operations | length) tools"'
+                fi
+              fi
+            )
+          fi
+        ''
+      );
 
       home.file.".executor/executor.jsonc".source = ../assets/executor/executor.jsonc;
       home.file.".executor/setup.ts" = {

@@ -91,12 +91,20 @@ The default user is `astahmer`. Change `nixfiles.username` in `modules/global-op
 
 ### Secrets and MCP credentials
 
-The global `secret` command, project-local `.secret.json` files, Bitwarden, and the explicit `.env` projection flow are documented in [`docs/bitwarden.md`](docs/bitwarden.md). Home Manager does not contact Bitwarden during activation. The full secrets system (backends, biometric cache, leak-guarded `secret run`, CI checks, SecretBar) is documented in [`docs/secrets.md`](docs/secrets.md).
+The global `secret` command, project-local `.secret.json` files, Bitwarden, and the explicit `.env` projection flow are documented in [`docs/bitwarden.md`](docs/bitwarden.md). The full secrets system (backends, biometric cache, leak-guarded `secret run`, CI checks, SecretBar) is documented in [`docs/secrets.md`](docs/secrets.md).
 
 Tokitoki's secret-backed configuration and automatic macOS menu-bar startup are
 documented in [`docs/tokitoki.md`](docs/tokitoki.md).
 
 The global MCP config templates under `assets/.config/opencode/opencode.json`, `assets/.cursor/mcp.json`, and `assets/vscode/mcp.json` retain the Executor entries. Home Manager filters those entries out while `nixfiles.executor.enable` is false.
+
+On macOS, Home Manager registers `starboard` for Claude Code, Codex and
+NOTREcode. The shared launcher reads `STARBOARD_API_TOKEN` from Bitwarden
+when a client connects and starts `mcp-proxy` against
+`https://stars.astahmer.dev/mcp`. The clients store only the launcher path.
+Use `search_entries` to find GitHub stars. If the token expires, create one
+in Starboard's Agent API dialog. Run `secret set starboard-api-token --global`,
+enter it at the hidden prompt and reconnect the client.
 
 ## NixOS setup
 
