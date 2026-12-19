@@ -77,6 +77,45 @@ in
           }
 
           (
+            { config, ... }:
+            let
+              home = config.home.homeDirectory;
+              serveHome = "${home}/.notrecode-serve";
+              profileBin = "${config.home.profileDirectory}/bin";
+            in
+            {
+              # The server this Mac pairs with, on the tailnet address. It replaces the hand-written
+              # maocode-serve.service, which ran a copied pre-rename `mao` binary whose data file today's build does
+              # not open. It serves ~/dev as its default project: notre refuses $HOME and its own home as one. Its home
+              # is under ~/.notrecode*, which the busy-inhibit watcher counts as a persistent server, so an idle server
+              # never keeps the box awake.
+              systemd.user.services.notre-serve = {
+                Unit = {
+                  Description = "NOTREcode server (notre serve on 100.117.188.61:7340)";
+                  After = [ "network-online.target" ];
+                };
+                Service = {
+                  WorkingDirectory = "${home}/dev";
+                  Environment = [
+                    "NO_COLOR=1"
+                    "NOTRECODE_HOME=${serveHome}"
+                    "NOTRECODE_PROJECT=${home}/dev"
+                    "PATH=${profileBin}:/usr/local/bin:/usr/bin:/bin"
+                  ];
+                  ExecStartPre = "/usr/bin/mkdir -p ${serveHome}";
+                  ExecStart = "${profileBin}/notre serve --host 100.117.188.61 --port 7340";
+                  Restart = "on-failure";
+                  RestartSec = 5;
+                  # A restart must not kill the detached process supervisor (or the dev servers it runs): they live in
+                  # this unit's cgroup, and the default KillMode=control-group sends SIGTERM to every one of them.
+                  KillMode = "process";
+                };
+                Install.WantedBy = [ "default.target" ];
+              };
+            }
+          )
+
+          (
             { pkgs, ... }:
             let
               # KPackage rejects a plasmoid whose package files are symlinks, so
