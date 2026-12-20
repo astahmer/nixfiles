@@ -17,7 +17,8 @@ in
       activationLib = import ../lib/activation.nix { inherit pkgs; };
       # The Mac profile supplies the Bitwarden-backed secret command.
       starboardEnabled = pkgs.stdenv.hostPlatform.isDarwin;
-      starboardMcp = pkgs.writeShellScript "starboard-mcp" ''
+      starboardUrl = "https://stars.astahmer.dev/mcp";
+      starboardToken = ''
         set -euo pipefail
         cd "$HOME"
         export PATH="${pkgs.coreutils}/bin:/usr/bin:/bin"
@@ -28,9 +29,23 @@ in
           echo "Starboard: unlock Bitwarden with secret unlock --store and check STARBOARD_API_TOKEN." >&2
           exit 1
         fi
-        export API_ACCESS_TOKEN="$STARBOARD_API_TOKEN"
-        exec ${pkgs.mcp-proxy}/bin/mcp-proxy --transport streamablehttp --log-level ERROR https://stars.astahmer.dev/mcp
       '';
+      starboardMcp = pkgs.writeShellScript "starboard-mcp" ''
+        ${starboardToken}
+        export API_ACCESS_TOKEN="$STARBOARD_API_TOKEN"
+        exec ${pkgs.mcp-proxy}/bin/mcp-proxy --transport streamablehttp --log-level ERROR ${starboardUrl}
+      '';
+      # Claude Code speaks Streamable HTTP itself: a headers helper instead of a
+      # stdio bridge saves one mcp-proxy python per Claude session.
+      starboardHeaders = pkgs.writeShellScript "starboard-mcp-headers" ''
+        ${starboardToken}
+        printf '{"Authorization":"Bearer %s"}\n' "$STARBOARD_API_TOKEN"
+      '';
+      starboardClaudeJson = builtins.toJSON {
+        type = "http";
+        url = starboardUrl;
+        headersHelper = "${config.home.homeDirectory}/.local/libexec/starboard-mcp-headers";
+      };
 
       # Base = the pinned astahmer/AGENTS repo (global contract + portable
       # skills); overlay = the Nix-local assets/.agents tree (machine-specific
@@ -151,6 +166,9 @@ in
       home.file.".local/libexec/starboard-mcp" = lib.mkIf starboardEnabled {
         source = starboardMcp;
       };
+      home.file.".local/libexec/starboard-mcp-headers" = lib.mkIf starboardEnabled {
+        source = starboardHeaders;
+      };
       home.activation.starboardMcp = lib.mkIf starboardEnabled (
         lib.hm.dag.entryAfter [ "linkGeneration" "codexConfig" "secretGlobalConfig" ] ''
           if [ "''${DRY_RUN:-0}" != 1 ]; then
@@ -165,14 +183,19 @@ in
                 [ -d "$profile" ] || continue
                 [ "$profile" != "''${NOTRECODE_HOME:-$HOME/.notrecode}/ai-accounts/profiles/claude/backups" ] || continue
                 claude_config="$profile/.claude.json"
-                if ! ${pkgs.jq}/bin/jq -e '.mcpServers.starboard' "$claude_config" >/dev/null 2>&1; then
+                if ! ${pkgs.jq}/bin/jq -e --argjson want '${starboardClaudeJson}' \
+                  '.mcpServers.starboard | (.type == $want.type and .url == $want.url and .headersHelper == $want.headersHelper)' \
+                  "$claude_config" >/dev/null 2>&1; then
                   (
                     if [ "$profile" = "$HOME" ]; then
                       unset CLAUDE_CONFIG_DIR
                     else
                       export CLAUDE_CONFIG_DIR="$profile"
                     fi
-                    nixfiles_step starboard claude 20s "$bin/claude" mcp add --scope user starboard -- "$launcher"
+                    if ${pkgs.jq}/bin/jq -e '.mcpServers.starboard' "$claude_config" >/dev/null 2>&1; then
+                      nixfiles_step starboard claude-remove 20s "$bin/claude" mcp remove --scope user starboard
+                    fi
+                    nixfiles_step starboard claude 20s "$bin/claude" mcp add-json --scope user starboard '${starboardClaudeJson}'
                   )
                 fi
               done
