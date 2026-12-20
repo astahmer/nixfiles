@@ -69,6 +69,8 @@ in
                 entry = "apps/cli/dist/notre.mjs";
                 stamp = "apps/cli/dist/.source-commit";
                 build = "node apps/cli/build.ts --no-binaries";
+                # `serve --hot` rebuilds apps/web/src into apps/web/dist; the bundle serves its embedded UI and cannot reach those sources.
+                sourceFlags = [ "--hot" ];
               };
               completions = [
                 "completions"

@@ -53,6 +53,7 @@
               "bundle_entry=${lib.escapeShellArg (bundleField cli "entry")}"
               "bundle_stamp=${lib.escapeShellArg (bundleField cli "stamp")}"
               "source_env=${envName name}_SOURCE"
+              "source_flags=(${lib.escapeShellArgs (if cli.bundle == null then [ ] else cli.bundle.sourceFlags)})"
               "node_args=(${lib.escapeShellArgs cli.nodeArgs})"
               (builtins.readFile ../assets/dev-clis/common.sh)
               (builtins.readFile ../assets/dev-clis/launcher.sh)
@@ -135,6 +136,11 @@
                       build = lib.mkOption {
                         type = lib.types.str;
                         description = "Shell command `<name>-update` runs in the checkout to build the bundle and write the stamp.";
+                      };
+                      sourceFlags = lib.mkOption {
+                        type = lib.types.listOf lib.types.str;
+                        default = [ ];
+                        description = "Arguments that make the launcher run the source instead of the bundle: a mode that reads the checkout's sources.";
                       };
                     };
                   }

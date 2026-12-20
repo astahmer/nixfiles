@@ -74,10 +74,16 @@ behind_hint() {
 # `<NAME>_SOURCE=1` forces the source. Only the configured checkout is trusted
 # not to carry uncommitted edits (`<name>-update` refuses them), so there is no
 # per-call file walk; a `<NAME>_CHECKOUT` override is a workspace someone edits
-# and always runs its source.
+# and always runs its source. A call carrying one of `source_flags` (a mode that
+# reads the checkout's sources, like `notre serve --hot`) runs the source too.
 pick_bundle() {
-  local built=""
+  local built="" arg flag
   if [ -z "$bundle_entry" ] || [ -n "${!source_env:-}" ] || [ "$checkout" != "$default_checkout" ]; then return 0; fi
+  for arg in "$@"; do
+    for flag in "${source_flags[@]}"; do
+      if [ "$arg" = "$flag" ]; then return 0; fi
+    done
+  done
   if [ ! -f "$checkout/$bundle_entry" ]; then return 0; fi
   if [ -r "$checkout/$bundle_stamp" ]; then read -r built <"$checkout/$bundle_stamp" || true; fi
   checkout_head
@@ -86,7 +92,7 @@ pick_bundle() {
 
 resolve_node
 behind_hint
-pick_bundle
+pick_bundle "$@"
 if [ -n "${DEV_CLIS_DEBUG:-}" ]; then echo "$name: running $script" >&2; fi
 
 # The entry's own `#!/usr/bin/env -S node <flags>` shebang keeps its Node flags.
