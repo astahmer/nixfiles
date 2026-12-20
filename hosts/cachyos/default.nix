@@ -53,10 +53,13 @@ in
 
           {
             # cachyos joins the fleet the M4's `notre serve` coordinates, next to its land-queue lander role.
+            # One slot: measured 2026-12-21 at 1.6-3.8 GB free RAM with swap full and the worker OOM-killed;
+            # one typecheck already peaks ~2 GB (tsrs 1.9 GB), so a second slot does not fit.
             notreFleetWorker = {
               enable = true;
               coordinator = "ws://m4-work:7350";
               workerId = "cachyos";
+              slots = 1;
             };
 
             # The land queue pins this lander to the probated build with `notre-update --rev <sha>`.

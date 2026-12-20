@@ -99,10 +99,12 @@ in
               };
 
               # m1 joins the fleet the M4's `notre serve` coordinates; the M4 itself is the coordinator, not a worker.
+              # Two slots: measured 2026-12-21 at 66% memory free, one unit shard ~0.5-1 GB.
               notreFleetWorker = {
                 enable = true;
                 coordinator = "ws://m4-work:7350";
                 workerId = "m1-perso";
+                slots = 2;
                 onlyLocalHostName = "Alexandres-MacBook-Pro";
               };
 
