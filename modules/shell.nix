@@ -294,7 +294,11 @@ in
       # Switches the profile this generation was built as, so a host never applies another host's profile.
       nixfilesHomeSwitch = pkgs.writeShellApplication {
         name = "nixfiles-home-switch";
-        runtimeInputs = [ nixfilesNh ];
+        runtimeInputs = [
+          nixfilesNh
+          pkgs.git
+          pkgs.coreutils
+        ];
         text =
           if config.nixfiles.homeName == null then
             ''
@@ -307,6 +311,25 @@ in
               if [ "$kernel" != "${homeKernel}" ]; then
                 echo "nixfiles-home-switch: the ${config.nixfiles.homeName} profile targets ${homeKernel} but this host runs $kernel; run 'nh home switch -c <profile> -b hm-backup' once with this host's profile" >&2
                 exit 1
+              fi
+              # 2026-12-20: an unattended switch built a checkout ten commits behind origin and removed a live service.
+              flake="''${NH_HOME_FLAKE:-''${NH_FLAKE:-}}"
+              if [ $# -gt 0 ] && [ -d "$1" ]; then
+                flake="$1"
+              fi
+              if [ -n "$flake" ] && git -C "$flake" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+                if ! timeout 30 git -C "$flake" fetch -q origin main; then
+                  echo "nixfiles-home-switch: could not fetch origin main into $flake; comparing with the origin/main fetched last" >&2
+                fi
+                if [ "$(git -C "$flake" rev-parse HEAD)" != "$(git -C "$flake" rev-parse origin/main)" ] \
+                  && git -C "$flake" merge-base --is-ancestor HEAD origin/main; then
+                  behind="$(git -C "$flake" rev-list --count HEAD..origin/main)"
+                  if [ ! -t 0 ] || [ ! -t 1 ]; then
+                    echo "nixfiles-home-switch: $flake is $behind commits behind origin/main; fast-forward it before an unattended switch" >&2
+                    exit 1
+                  fi
+                  echo "nixfiles-home-switch: warning: $flake is $behind commits behind origin/main" >&2
+                fi
               fi
               exec nh home switch -c ${config.nixfiles.homeName} -b hm-backup "$@"
             '';
