@@ -3,8 +3,8 @@
   # Keeps this machine joined to the NOTREcode fleet coordinator the M4's `notre serve` hosts, so its work shows in the
   # coordinator's Fleet panel and remote threads. The first join needs an enrollment token (`notre fleet enroll
   # --worker-id <id>` on the coordinator, then `notre worker join <url> --token <token> --id <id>` once by hand); it
-  # leaves a rejoin credential in the worker home, which every later start uses. Without it the service exits cleanly
-  # and says so instead of restarting in a loop.
+  # leaves a rejoin credential in the worker home, which every later start uses. Without it the service fails with
+  # EX_CONFIG and retries every minute, so it rejoins by itself once the credential is back; it says so once per loss.
   config.flake.modules.homeManager.notreFleetWorker =
     {
       config,
@@ -15,7 +15,10 @@
     let
       cfg = config.notreFleetWorker;
       profileBin = "${config.home.profileDirectory}/bin";
-      credential = "${config.home.homeDirectory}/.notrecode/workers/${cfg.workerId}/join-credential.json";
+      workerHome = "${config.home.homeDirectory}/.notrecode/workers/${cfg.workerId}";
+      credential = "${workerHome}/join-credential.json";
+      missingMark = "${workerHome}/.credential-missing";
+      retrySeconds = 60;
       starter = pkgs.writeShellScript "notre-fleet-worker" ''
         ${lib.optionalString (cfg.onlyLocalHostName != null) ''
           if [ "$(/usr/sbin/scutil --get LocalHostName 2>/dev/null)" != ${lib.escapeShellArg cfg.onlyLocalHostName} ]; then
@@ -25,9 +28,13 @@
         # `notre worker` is a command of the fleet built-in, which ships off.
         ${profileBin}/notre plugins enable fleet >/dev/null
         if [ ! -f ${lib.escapeShellArg credential} ]; then
-          echo "notre-fleet-worker: no rejoin credential yet; run 'notre worker join ${cfg.coordinator} --token <token> --id ${cfg.workerId}' once" >&2
-          exit 0
+          if [ ! -e ${lib.escapeShellArg missingMark} ]; then
+            echo "notre-fleet-worker: no rejoin credential yet; run 'notre worker join ${cfg.coordinator} --token <token> --id ${cfg.workerId}' once" >&2
+            mkdir -p ${lib.escapeShellArg workerHome} && touch ${lib.escapeShellArg missingMark}
+          fi
+          exit 78
         fi
+        rm -f ${lib.escapeShellArg missingMark}
         exec ${profileBin}/notre worker join ${lib.escapeShellArg cfg.coordinator} --id ${lib.escapeShellArg cfg.workerId} --slots ${toString cfg.slots}
       '';
       path = "${profileBin}:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin";
@@ -64,7 +71,7 @@
                 EnvironmentVariables.PATH = path;
                 RunAtLoad = true;
                 KeepAlive.SuccessfulExit = false;
-                ThrottleInterval = 30;
+                ThrottleInterval = retrySeconds;
                 StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/notre-fleet-worker.log";
               };
             };
@@ -79,7 +86,7 @@
                 ExecStart = "${starter}";
                 Environment = [ "PATH=${path}" ];
                 Restart = "on-failure";
-                RestartSec = 30;
+                RestartSec = retrySeconds;
               };
               Install.WantedBy = [ "default.target" ];
             };
