@@ -407,7 +407,7 @@
               <tr><th>Alias</th><th>Expands to</th><th>Why</th></tr>
             </thead>
             <tbody>
-              <tr><td><code>nixapply</code></td><td><code>nh home switch -c macbook -b hm-backup</code></td><td>Apply flake via <code>NH_FLAKE</code></td></tr>
+              <tr><td><code>nixapply</code></td><td><code>nh home switch -c &lt;this host's profile&gt; -b hm-backup</code></td><td>Apply flake via <code>NH_FLAKE</code></td></tr>
               <tr><td><code>nixupdate</code></td><td><code>nh home switch … -u</code></td><td>Update inputs + switch</td></tr>
               <tr><td><code>nixupdateall</code></td><td><code>nixfiles-update-all</code></td><td>Update registered pins, validate, and apply</td></tr>
               <tr><td><code>nixbootstrap</code></td><td><code>nixfiles-bootstrap</code></td><td>Install optional external tools and seed Executor when enabled</td></tr>

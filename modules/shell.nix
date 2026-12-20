@@ -289,6 +289,29 @@ in
         '';
       };
 
+      homeKernel = if pkgs.stdenv.hostPlatform.isDarwin then "Darwin" else "Linux";
+
+      # Switches the profile this generation was built as, so a host never applies another host's profile.
+      nixfilesHomeSwitch = pkgs.writeShellApplication {
+        name = "nixfiles-home-switch";
+        runtimeInputs = [ nixfilesNh ];
+        text =
+          if config.nixfiles.homeName == null then
+            ''
+              echo "nixfiles-home-switch: this Home Manager profile is part of a NixOS host; apply it with nixos-switch" >&2
+              exit 1
+            ''
+          else
+            ''
+              kernel="$(uname -s)"
+              if [ "$kernel" != "${homeKernel}" ]; then
+                echo "nixfiles-home-switch: the ${config.nixfiles.homeName} profile targets ${homeKernel} but this host runs $kernel; run 'nh home switch -c <profile> -b hm-backup' once with this host's profile" >&2
+                exit 1
+              fi
+              exec nh home switch -c ${config.nixfiles.homeName} -b hm-backup "$@"
+            '';
+      };
+
       nixfilesUpdateAll = pkgs.writeShellApplication {
         name = "nixfiles-update-all";
         runtimeInputs = [
@@ -296,16 +319,26 @@ in
           pkgs.nix-output-monitor
           nixfilesConfigureNixCache
           nixfilesAbsoluteWorktrees
-          inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.nh
+          nixfilesHomeSwitch
         ];
         text = builtins.readFile ../scripts/update-all.sh;
       };
 
     in
     {
-      imports = [ shellInteractive ];
+      imports = [
+        shellInteractive
+        {
+          options.nixfiles.homeName = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "The homeConfigurations name this profile is built as; nixapply switches that profile. Null inside a NixOS host.";
+          };
+        }
+      ];
 
       home.packages = [
+        nixfilesHomeSwitch
         pkgs.fd
         pkgs.eza
         # nh pipes builds through nom by default and fails with a bare ENOENT

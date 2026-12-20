@@ -13,5 +13,5 @@ fi
 echo "Updating all registered flake inputs and routine package pins..."
 nix run "$flake#update-pins" -- --validate fast
 
-echo "Applying the updated macOS Home Manager profile..."
-nh home switch -c macbook -b hm-backup
+echo "Applying the updated Home Manager profile..."
+nixfiles-home-switch

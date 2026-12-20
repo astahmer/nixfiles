@@ -24,6 +24,7 @@ in
           hm.base
           hm.terminal
           hm.shell
+          { nixfiles.homeName = config.nixfiles.macHomeName; }
           hm.bitwarden
           hm.herdrRemote
           hm.ssh

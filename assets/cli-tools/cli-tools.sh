@@ -88,7 +88,7 @@ list_term() {
   print_row "tmux / tokei / hyperfine" "" "Sessions, LOC, benchmarks"
 
   print_section "Nix apply"
-  print_row "nixapply" "" "nh home switch -c macbook (uses NH_FLAKE)"
+  print_row "nixapply" "" "nh home switch -c <this host's profile> (uses NH_FLAKE)"
   print_row "nixupdateall" "" "Update all registered pins, validate, and apply"
   print_row "nixbootstrap" "" "Install optional external tools and seed Executor when enabled"
   print_row "nixcheck" "" "Format, dead-code, whitespace, and flake validation"

@@ -515,9 +515,9 @@
 
       home.shellAliases = {
         # Uses NH_FLAKE (~/.config/nixfiles → clone). No need to cd into the repo.
-        nixapply = "nixfiles-configure-nix-cache && nixfiles-absolute-worktrees && nh home switch -c macbook -b hm-backup";
-        nixswitch = "nixfiles-configure-nix-cache && nixfiles-absolute-worktrees && nh home switch -c macbook -b hm-backup";
-        nixupdate = "nixfiles-configure-nix-cache && nixfiles-absolute-worktrees && nh home switch -c macbook -b hm-backup -u";
+        nixapply = "nixfiles-configure-nix-cache && nixfiles-absolute-worktrees && nixfiles-home-switch";
+        nixswitch = "nixfiles-configure-nix-cache && nixfiles-absolute-worktrees && nixfiles-home-switch";
+        nixupdate = "nixfiles-configure-nix-cache && nixfiles-absolute-worktrees && nixfiles-home-switch -u";
         nixupdateall = "nixfiles-update-all";
         nixbootstrap = "nixfiles-bootstrap";
         nixlint = "nixfiles-check";
