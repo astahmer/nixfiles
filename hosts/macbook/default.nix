@@ -81,6 +81,7 @@ in
           hm.raycastLocalExtensions
           hm.devClis
           hm.notreFleetWorker
+          hm.fleetSweep
 
           (
             { ... }:
@@ -103,6 +104,18 @@ in
                 coordinator = "ws://m4-work:7350";
                 workerId = "m1-perso";
                 onlyLocalHostName = "Alexandres-MacBook-Pro";
+              };
+
+              # The lead sweeps every fleet host from the landing consumer's main checkout (replaces fleetloop's ssh passes).
+              nixfiles.fleetSweep = {
+                enable = true;
+                checkout = "/Users/${username}/dev/maocode-threads/landq-main";
+                hosts = [
+                  "m1-perso"
+                  "astahmer@cachyos-x8664-alex"
+                  "emi-wsl"
+                ];
+                onlyLocalHostName = "MacBook-Pro-de-Alexandre-2";
               };
 
               # dshfiles telemetry reaches the in-DSH Traces panel in-process; set this only to export elsewhere.
