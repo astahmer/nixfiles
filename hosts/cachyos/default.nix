@@ -51,6 +51,9 @@ in
           hm.devClis
           hm.notreFleetWorker
 
+          # The fleet's notre build compiles the bun binary (`apps/cli/build.ts`); hm.coding ships bun on Darwin only.
+          ({ pkgs, ... }: { home.packages = [ pkgs.bun ]; })
+
           {
             # cachyos joins the fleet the M4's `notre serve` coordinates, next to its land-queue lander role.
             # One slot: measured 2026-12-21 at 1.6-3.8 GB free RAM with swap full and the worker OOM-killed;
