@@ -188,7 +188,7 @@ in
         runtimeInputs = [
           pkgs.coreutils
           pkgs.git
-          pkgs.nodejs_24
+          config.nixfiles.node
           pnpm
           pkgs.uv
         ];
@@ -357,6 +357,12 @@ in
             default = null;
             description = "The homeConfigurations name this profile is built as; nixapply switches that profile. Null inside a NixOS host.";
           };
+          options.nixfiles.node = lib.mkOption {
+            type = lib.types.package;
+            default = pkgs.nodejs_24;
+            defaultText = lib.literalExpression "pkgs.nodejs_24";
+            description = "The Node on PATH and behind this profile's own scripts. Packages from nixpkgs keep the Node they were built with, so moving this rebuilds none of them.";
+          };
         }
       ];
 
@@ -375,7 +381,7 @@ in
         nixfilesDoctor
         nixfilesUpdateAll
         jjPrompt
-        pkgs.nodejs_24
+        config.nixfiles.node
         pnpm
       ]
       ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.llvmPackages.libcxxClang ];
@@ -561,7 +567,7 @@ in
       home.activation.executorSeed = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         ${lib.optionalString executorEnabled ''
             . ${activationLib}
-            export PATH="${pkgs.nodejs_24}/bin:${pnpmNixBin}:${pnpmBin}:$PATH"
+            export PATH="${config.nixfiles.node}/bin:${pnpmNixBin}:${pnpmBin}:$PATH"
 
             setup_file="${config.home.homeDirectory}/.executor/setup.ts"
             executor_config="${config.home.homeDirectory}/.executor/executor.jsonc"

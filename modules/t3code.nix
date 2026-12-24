@@ -26,7 +26,7 @@
           "OPENCODE_BIN=${openCodeBin}" \
           "OPENCODE_V2_BIN=${openCode2Bin}" \
           "T3CODE_SETTINGS_SEED_PATH=${../assets/t3code/settings-seed.json}" \
-          "${pkgs.nodejs_24}/bin/node" "${../assets/t3code/seed-provider-instances.mjs}"
+          "${config.nixfiles.node}/bin/node" "${../assets/t3code/seed-provider-instances.mjs}"
       '';
     };
 }

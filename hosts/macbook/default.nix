@@ -25,6 +25,7 @@ in
           hm.terminal
           hm.shell
           { nixfiles.homeName = config.nixfiles.macHomeName; }
+          { nixfiles.node = inputs.nixpkgs-node.legacyPackages.${config.nixfiles.macSystem}.nodejs_24; }
           hm.bitwarden
           hm.herdrRemote
           hm.ssh

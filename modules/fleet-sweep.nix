@@ -15,7 +15,7 @@
       sweep = pkgs.writeShellApplication {
         name = "nixfiles-fleet-sweep";
         runtimeInputs = [
-          pkgs.nodejs_24
+          config.nixfiles.node
         ];
         text = ''
           if [ "$(/usr/sbin/scutil --get LocalHostName 2>/dev/null)" != ${lib.escapeShellArg cfg.onlyLocalHostName} ]; then

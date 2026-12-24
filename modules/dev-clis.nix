@@ -20,8 +20,8 @@
           "name=${lib.escapeShellArg name}"
           "default_checkout=${lib.escapeShellArg (expandHome cli.checkout)}"
           "checkout_env=${if cli.checkoutEnv == null then "${envName name}_CHECKOUT" else cli.checkoutEnv}"
-          "fallback_node=${pkgs.nodejs_24}/bin/node"
-          "fallback_node_major=${lib.versions.major pkgs.nodejs_24.version}"
+          "fallback_node=${config.nixfiles.node}/bin/node"
+          "fallback_node_major=${lib.versions.major config.nixfiles.node.version}"
         ];
 
       # `bookmark@remote` maps to the Git ref a colocated jj repo exports on fetch.

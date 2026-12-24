@@ -17,6 +17,10 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # Node alone, ahead of the rest of nixpkgs: 24.22.3 carries undici 7.30.2, which no longer ends a macOS process
+    # when a server closes a connection while the socket opens. Drop it once nixpkgs itself is past that version.
+    nixpkgs-node.url = "github:NixOS/nixpkgs/nixos-unstable";
+
     flake-parts.url = "github:hercules-ci/flake-parts";
 
     import-tree.url = "github:vic/import-tree";

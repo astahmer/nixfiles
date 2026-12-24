@@ -544,7 +544,7 @@
         pdev = "pnpm run dev";
         pnpmi = "pnpm i";
         # https://github.com/oxidecomputer/skepsis
-        sk = "${lib.getExe pkgs.nodejs_24} ${config.home.homeDirectory}/dev/deps/skepsis/cli.ts";
+        sk = "${lib.getExe config.nixfiles.node} ${config.home.homeDirectory}/dev/deps/skepsis/cli.ts";
         ts = ", tsgo --noEmit";
         ai = "gh copilot suggest -t shell";
         plan = "plannotator";
