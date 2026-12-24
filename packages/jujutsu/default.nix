@@ -28,6 +28,9 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "jujutsu";
+  # Before raising this on the Mac, or rebuilding the jj index there: put the old jj views of ~/dev/maocode back
+  # from ~/dev/maocode-old-views (HOW-TO-RESTORE.txt in that folder, about 29 GB free needed). Without them, every
+  # jj command in ~/dev/maocode fails until they are back.
   version = "0.48.0";
 
   src = fetchurl (sourceFor stdenvNoCC.hostPlatform.system finalAttrs.version);

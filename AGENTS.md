@@ -90,6 +90,7 @@ Stable flake pointer: `~/.config/nixfiles` → clone (`NH_FLAKE`). Create with `
 - `nixfiles-home-switch` (alias: `nixapply`) runs `nh home switch -c <profile> -b hm-backup` with the profile the active generation was built as (`macbook`, `cachyos`).
 - The next switch on `cachyos-x8664-alex` or `m1-perso` brings along the shared ssh connections (`modules/ssh.nix`; live on the MacBook since 2026-12-24): switch one host at a time with no landing running there, note the current generation first (`readlink -f ~/.local/state/nix/profiles/home-manager`), then try `ssh` to the other host. Way back: run `activate` in that noted generation; for one command, `SSH_SHARE=off ssh …`.
 - `nixfiles-home-switch -u` (alias: `nixupdate`)
+  On the Mac, first read the comment above `version` in `packages/jujutsu/default.nix`: a newer jj needs the archived views of `~/dev/maocode` put back first. This command can raise the nixpkgs jj inside `lightjj` and `jjw` without touching that file.
 - `nixfiles-bootstrap` (alias: `nixbootstrap`) installs optional external tools and seeds Executor/Skepsis.
 - `nixfiles-check` (alias: `nixcheck`) runs formatting, dead-code, whitespace, and flake checks from a checkout root.
 - `nixfiles-doctor` (alias: `nixdoctor`) reports disk pressure, stale `*.app-as-home*` artifacts, SQLite `-wal`/`-shm` directories, duplicate app bundle ids, and the Nix version; it never changes anything.
