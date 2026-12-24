@@ -28,6 +28,7 @@ in
             nixfiles.homeName = config.nixfiles.macHomeName;
             nixfiles.node = inputs.nixpkgs-node.legacyPackages.${config.nixfiles.macSystem}.nodejs_24;
             # New terminals open a bare zsh; `nice` opens the full one. Set to false for the full one everywhere.
+            # m1 builds from this profile too: false here switches both Macs. For one Mac only, override it for that Mac.
             nixfiles.bareShell.enable = true;
           }
           hm.bitwarden
