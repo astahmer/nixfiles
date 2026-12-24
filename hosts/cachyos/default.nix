@@ -29,9 +29,8 @@ in
           hm.shell
           { nixfiles.homeName = config.nixfiles.linuxHomeName; }
           { nixfiles.node = inputs.nixpkgs-node.legacyPackages.${config.nixfiles.linuxSystem}.nodejs_24; }
-          # hm.bitwarden is macOS-only here: the `secret` Swift CLI relies on
-          # macOS posix_spawn/Keychain APIs and does not compile on Linux.
-          # Use the Bitwarden desktop/flatpak client on this machine instead.
+          # hm.bitwarden stays off here: besides the `secret` CLI, which builds on
+          # Linux, it replaces the SSH key and the agent socket of the machine.
           hm.ssh
           hm.git
           hm.jujutsu

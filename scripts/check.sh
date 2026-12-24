@@ -108,9 +108,10 @@ jj --color never diff --git | awk '
 nix flake check --no-build "$root"
 assets/bitwarden/test-completions.sh
 assets/bitwarden/test-shell.sh
-# The Swift package builds only on macOS; the GitHub workflow runs this suite in its Mac job.
-if [ "$(uname -s)" != Darwin ]; then
-  echo "nixfiles-check: skipping the secret suite (Swift CLI, macOS only)" >&2
+if [ "$(uname -s)" = Linux ]; then
+  # The packaged CLI is what a Linux profile installs, so test that one and never a Swift that happens to be on PATH.
+  secret_package="$(nix build "$root#secret" --no-link --print-out-paths)"
+  SECRET_BIN="$secret_package/bin/secret" bun test assets/bitwarden/secret.test.ts
 elif command -v swift >/dev/null 2>&1; then
   SECRET_SOURCE_ROOT="$(jq -r '.inputs["secret-cli"].path' <<< "$flake_inputs")/secret" \
     bun test assets/bitwarden/secret.test.ts

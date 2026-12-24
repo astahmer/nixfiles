@@ -1,5 +1,5 @@
-// Fake-bw regression suite for the secret CLI: Swift port by default, TS
-// reference implementation with SECRET_IMPL=ts. Self-contained: fake bw/pbcopy/
+// Fake-bw regression suite for the secret CLI: Swift port by default (built here,
+// or the ready binary SECRET_BIN names), TS reference implementation with SECRET_IMPL=ts. Self-contained: fake bw/pbcopy/
 // open/security binaries and a temp HOME, no real vault or network. Tests share
 // one fake vault and run in declaration order, so later tests rely on earlier state.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -33,6 +33,8 @@ const globalConfig = join(tmp, ".config/secret/config.json");
 const daemonLog = join(tmp, "daemon-log.txt");
 const daemonMissing = join(tmp, "daemon-missing.txt");
 const isDarwin = process.platform === "darwin";
+// `unlock --store` keeps the session in the Keychain on macOS and in a file elsewhere.
+const storedSession = isDarwin ? fakeKeychain : join(tmp, ".config/secret/session");
 
 let secretCommand: string[] = [bunBin, tsScript];
 
@@ -155,7 +157,9 @@ esac
 const fakeBinaries: Record<string, string> = {
   bw: fakeBw,
   pbcopy: '#!/bin/sh\ncat > "$FAKE_CLIP"\n',
+  "wl-copy": '#!/bin/sh\ncat > "$FAKE_CLIP"\n',
   open: "#!/bin/sh\nprintf '%s\\n' \"$1\" > \"$FAKE_OPEN\"\n",
+  "xdg-open": "#!/bin/sh\nprintf '%s\\n' \"$1\" > \"$FAKE_OPEN\"\n",
   security: String.raw`#!/bin/bash
 case "$1" in
   add-generic-password) printf '%s' "${"$"}{@: -1}" > "$FAKE_KEYCHAIN" ;;
@@ -199,6 +203,10 @@ beforeAll(() => {
     ),
   );
   if (impl !== "swift") return;
+  if (process.env.SECRET_BIN) {
+    secretCommand = [process.env.SECRET_BIN];
+    return;
+  }
   const scratchPath = join(tmp, "swift-build");
   // Inside `nix develop`, these point the system Swift at the Nix apple-sdk,
   // whose Swift module version the system compiler refuses.
@@ -772,7 +780,10 @@ describe("print, global, prune, search, list", () => {
   test.skipIf(!Bun.which("script"))("list prints a table with created dates on a TTY, fetching items once", () => {
     resetFile(fakeLog);
     const transcript = join(tmp, "list-tty.txt");
-    Bun.spawnSync(["script", "-q", transcript, ...secretCommand, "list"], { cwd: projectDir, env: sharedEnv });
+    const listCommand = [...secretCommand, "list"];
+    // util-linux takes the command as one string, BSD script as arguments.
+    const scriptArgs = isDarwin ? [transcript, ...listCommand] : ["-c", listCommand.join(" "), transcript];
+    Bun.spawnSync(["script", "-q", ...scriptArgs], { cwd: projectDir, env: sharedEnv });
     const table = readText(transcript).replace(/[\r\b]/g, "");
     for (const expected of ["ALIAS", "CREATED AT", "SOURCE", "https://example.com"]) {
       expect(table).toContain(expected);
@@ -1171,9 +1182,9 @@ describe("unlock and session storage", () => {
   });
 
   test("unlock --store persists a fresh session, ignoring stale env", () => {
-    resetFile(fakeKeychain);
+    rmSync(storedSession, { force: true });
     runSecret({ args: ["unlock", "--store"], cwd: tmp, env: { BW_SESSION: "stale-dead-token" } });
-    expect(readText(fakeKeychain)).toBe("session-token-123");
+    expect(readText(storedSession)).toBe("session-token-123");
   });
 
   test("rejected fresh session should warn-and-store", () => {
@@ -1209,7 +1220,6 @@ describe("unlock and session storage", () => {
   });
 
   test("unlock --store persists the session", () => {
-    const storedSession = isDarwin ? fakeKeychain : join(tmp, ".config/secret/session");
     expect(readText(storedSession)).toBe("session-token-123");
   });
 
@@ -1222,7 +1232,7 @@ describe("unlock and session storage", () => {
   test("lock calls bw lock and clears the stored session", () => {
     expect(runSecret({ args: ["lock"], cwd: tmp }).exitCode).toBe(0);
     expect(readText(fakeLog)).toContain("-- lock --");
-    expect(existsSync(isDarwin ? fakeKeychain : join(tmp, ".config/secret/session"))).toBe(false);
+    expect(existsSync(storedSession)).toBe(false);
   });
 });
 

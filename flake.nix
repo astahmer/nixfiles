@@ -156,6 +156,7 @@
               pkgs'.bashInteractive
               pkgs'.bun
               pkgs'.deadnix
+              pkgs'.expect
               pkgs'.git
               pkgs'.jq
               pkgs'.jujutsu

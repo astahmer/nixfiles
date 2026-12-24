@@ -511,8 +511,9 @@ The completion and shell-function suites (`test-completions.sh`,
 `assets/bitwarden/tsconfig.json` typechecks `secret.ts` and `secret.test.ts`
 strictly (`bun run typecheck` from `assets/bitwarden`, after one `bun install`).
 On macOS with `swift` on `PATH`, `nixfiles-check` runs the Swift suite, and so
-does the Mac job of the GitHub workflow. On Linux it is skipped: the package
-builds only on macOS. The TypeScript suite runs only by hand. The typecheck is skipped with a hint until the dev deps are installed.
+does the Mac job of the GitHub workflow. On Linux both run it against the
+packaged binary (`nix build .#secret`, handed over as `SECRET_BIN`). The
+typecheck is skipped with a hint until the dev deps are installed.
 
 The nixfiles repo declares the same scoped model in its root `.secret.json`:
 
