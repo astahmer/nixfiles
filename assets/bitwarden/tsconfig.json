@@ -11,5 +11,5 @@
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["secret.ts", "secret.test.ts"]
+  "include": ["secret.test.ts", "test-daemon.ts"]
 }

@@ -6,9 +6,7 @@ Bitwarden Password Manager remains the source of truth. The profile installs
 
 `secret` is a native Swift binary (v2; source in
 [astahmer/secret-cli](https://github.com/astahmer/secret-cli/tree/main/secret))
-— no runtime dependencies beyond `bw` itself. It replaces the original bun/TypeScript
-runner (`assets/bitwarden/secret.ts`, still the reference spec and runnable
-with `SECRET_IMPL=ts` in the test suite). macOS biometric unlock goes through
+— no runtime dependencies beyond `bw` itself. macOS biometric unlock goes through
 the built-in Touch ID keychain read (no extra binary); a future passkey
 unlock can be built on the Bitwarden SDK's C FFI without changing the CLI
 surface.
@@ -499,16 +497,14 @@ each.
 
 `assets/bitwarden/secret.test.ts` is a self-contained fake-`bw` suite
 (`bun test`; temp HOME, fake vault, no network) that spawns the CLI as a
-subprocess. It runs against the Swift binary by default
-(`bun test assets/bitwarden/secret.test.ts`, building from `SECRET_SOURCE_ROOT`
-or the locked `secret-cli` flake input with `swift build -c release`);
-`SECRET_IMPL=ts bun test assets/bitwarden/secret.test.ts` runs the same suite
-against the TypeScript reference implementation. The daemon-mode assertions
+subprocess. `bun test assets/bitwarden/secret.test.ts` builds the CLI from
+`SECRET_SOURCE_ROOT` or the locked `secret-cli` flake input with
+`swift build -c release`; `SECRET_BIN` names a ready binary instead. The daemon-mode assertions
 use a real unix-socket HTTP fixture (`test-daemon.ts`). `KEEP_TMP=1` keeps the
 temp HOME; `RUN_KEYCHAIN_TESTS=1` adds the Swift keychain-backend roundtrip.
 The completion and shell-function suites (`test-completions.sh`,
 `test-shell.sh`) stay in bash because they drive zsh/bash directly.
-`assets/bitwarden/tsconfig.json` typechecks `secret.ts` and `secret.test.ts`
+`assets/bitwarden/tsconfig.json` typechecks `secret.test.ts` and `test-daemon.ts`
 strictly (`bun run typecheck` from `assets/bitwarden`, after one `bun install`).
 On macOS with `swift` on `PATH`, `nixfiles-check` runs the Swift suite, and so
 does the Mac job of the GitHub workflow. On Linux both run it against the

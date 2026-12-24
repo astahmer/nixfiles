@@ -1,7 +1,7 @@
-// Fake-bw regression suite for the secret CLI: Swift port by default (built here,
-// or the ready binary SECRET_BIN names), TS reference implementation with SECRET_IMPL=ts. Self-contained: fake bw/pbcopy/
-// open/security binaries and a temp HOME, no real vault or network. Tests share
-// one fake vault and run in declaration order, so later tests rely on earlier state.
+// Fake-bw regression suite for the secret CLI, built here from the locked source, or the
+// ready binary SECRET_BIN names. Self-contained: fake bw/pbcopy/open/security binaries and
+// a temp HOME, no real vault or network. Tests share one fake vault and run in declaration
+// order, so later tests rely on earlier state.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   closeSync,
@@ -20,9 +20,7 @@ import { join, resolve } from "node:path";
 setDefaultTimeout(30_000);
 
 const repoRoot = resolve(import.meta.dir, "../..");
-const tsScript = join(import.meta.dir, "secret.ts");
 const bunBin = process.env.BUN ?? process.execPath;
-const impl = process.env.SECRET_IMPL ?? "swift";
 const tmp = mkdtempSync(join(tmpdir(), "secret-test-"));
 const projectDir = join(tmp, "proj");
 const fakeLog = join(tmp, "log.txt");
@@ -36,7 +34,7 @@ const isDarwin = process.platform === "darwin";
 // `unlock --store` keeps the session in the Keychain on macOS and in a file elsewhere.
 const storedSession = isDarwin ? fakeKeychain : join(tmp, ".config/secret/session");
 
-let secretCommand: string[] = [bunBin, tsScript];
+let secretCommand: string[] = [];
 
 const { BW_SESSION: _inheritedSession, ...inheritedEnv } = process.env;
 const sharedEnv: Record<string, string | undefined> = {
@@ -202,7 +200,6 @@ beforeAll(() => {
       2,
     ),
   );
-  if (impl !== "swift") return;
   if (process.env.SECRET_BIN) {
     secretCommand = [process.env.SECRET_BIN];
     return;
@@ -1278,7 +1275,7 @@ describe("backend selection, env --export, scrubbing, check", () => {
   });
 });
 
-describe.skipIf(impl !== "swift" || !process.env.RUN_KEYCHAIN_TESTS)("keychain backend roundtrip (opt-in)", () => {
+describe.skipIf(!process.env.RUN_KEYCHAIN_TESTS)("keychain backend roundtrip (opt-in)", () => {
   const keychainEnv = { SECRET_KEYCHAIN_SERVICE: `dev.astahmer.secret-tests-${process.pid}` };
   const backendDir = join(tmp, "bd");
 
