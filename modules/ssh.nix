@@ -7,6 +7,24 @@
       lib,
       ...
     }:
+    let
+      # Commands to these hosts use connections that are already open. The helper
+      # says which one, or none: a tunnel, a terminal and anything unusual connect
+      # as they always did. `SSH_SHARE=off ssh ...` leaves it out for one command.
+      sharedHosts = "cachyos-x8664-alex,m1-perso";
+      shareHelper = pkgs.writeText "ssh-share.pl" (builtins.readFile ../assets/ssh/share.pl);
+      sharedConnections = ''
+        Match host ${sharedHosts} exec "exec ${pkgs.perl}/bin/perl ${shareHelper} %n 2>/dev/null"
+          ControlPath ~/.ssh/share/%n-1
+          Tag shared
+      ''
+      + lib.concatMapStrings (n: ''
+
+        Match host ${sharedHosts} !tagged shared exec "test -e ~/.ssh/share/pick/$PPID-${toString n}"
+          ControlPath ~/.ssh/share/%n-${toString n}
+          Tag shared
+      '') (lib.range 2 8);
+    in
     {
       # Owns ~/.ssh/config: connection policy and peer aliases only — private
       # key materialization lives in the bitwarden module's activation step,
@@ -32,6 +50,10 @@
           HostName 100.118.78.54
           User emi
           Port 2222
+
+        Host cachyos-x8664-alex
+          ServerAliveInterval 30
+          ServerAliveCountMax 10
 
         Host m1-perso
           User ${config.home.username}
@@ -64,7 +86,9 @@
         Host m1-perso m4-pro m4-work mac-1 emi-wsl
           IdentityFile ~/.ssh/id_ed25519_fleet
           IdentitiesOnly yes
-      '';
+      ''
+      + "\n"
+      + sharedConnections;
 
       # The other direction: the Macs accept this Linux machine's fleet key so
       # it can reach them. `from=` pins the key to the tailnet's own ranges (the
