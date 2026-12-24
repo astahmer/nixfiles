@@ -24,8 +24,12 @@ in
           hm.base
           hm.terminal
           hm.shell
-          { nixfiles.homeName = config.nixfiles.macHomeName; }
-          { nixfiles.node = inputs.nixpkgs-node.legacyPackages.${config.nixfiles.macSystem}.nodejs_24; }
+          {
+            nixfiles.homeName = config.nixfiles.macHomeName;
+            nixfiles.node = inputs.nixpkgs-node.legacyPackages.${config.nixfiles.macSystem}.nodejs_24;
+            # New terminals open a bare zsh; `nice` opens the full one. Set to false for the full one everywhere.
+            nixfiles.bareShell.enable = true;
+          }
           hm.bitwarden
           hm.herdrRemote
           hm.ssh

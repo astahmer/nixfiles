@@ -467,6 +467,27 @@
           source ${starshipInitBash}
       '';
 
+      nixfiles.zshFunctions = lib.mkBefore ''
+        kill-port() {
+          local port="$1"
+
+          if [[ -z "$port" ]]; then
+            echo "Usage: kill-port <port>"
+            return 1
+          fi
+
+          lsof -ti:$port | xargs kill -9 2>/dev/null && echo "Killed process on port $port" || echo "No process found on port $port"
+        }
+
+        ${jjsearchFunction}
+        ${jjEvolveFunction}
+        ${jjCleanFunction}
+        ${initagentFunction}
+        ${nixfilesHereFunction}
+        ${approveFunction}
+        ${shellAliasesFunction}
+      '';
+
       programs.zsh.completionInit = ''
         fpath+=("${jjCompletionZsh}/share/zsh/site-functions")
         autoload -U compinit && compinit -C
@@ -485,25 +506,6 @@
           setopt SHARE_HISTORY
 
           bindkey -e
-
-          kill-port() {
-            local port="$1"
-
-            if [[ -z "$port" ]]; then
-              echo "Usage: kill-port <port>"
-              return 1
-            fi
-
-            lsof -ti:$port | xargs kill -9 2>/dev/null && echo "Killed process on port $port" || echo "No process found on port $port"
-          }
-
-          ${jjsearchFunction}
-          ${jjEvolveFunction}
-          ${jjCleanFunction}
-          ${initagentFunction}
-          ${nixfilesHereFunction}
-          ${approveFunction}
-          ${shellAliasesFunction}
         '')
 
         (lib.mkAfter ''

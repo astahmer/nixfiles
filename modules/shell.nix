@@ -1,6 +1,7 @@
 { config, inputs, ... }:
 let
   shellInteractive = config.flake.modules.homeManager.shellInteractive;
+  shellBare = config.flake.modules.homeManager.shellBare;
   executorEnabled = config.nixfiles.executor.enable;
 in
 {
@@ -351,6 +352,7 @@ in
     {
       imports = [
         shellInteractive
+        shellBare
         {
           options.nixfiles.homeName = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
@@ -445,13 +447,6 @@ in
         add-zsh-hook preexec _secret_preexec
         add-zsh-hook precmd _secret_precmd
 
-        # secret: unlock exports BW_SESSION into this shell; flag variants
-        # and help go through the CLI (Touch ID, keychain, -h).
-        source ~/.config/secret/secret-shell.zsh
-
-        # secret completions live in a deployable, testable file.
-        source ~/.config/secret/secret-completion.zsh
-
         # SecretBar project detection: publish only the current directory,
         # never shell variables or secret values. SecretBar uses the longest
         # matching ~/dev/*/.secret.json ancestor.
@@ -465,6 +460,13 @@ in
         }
         add-zsh-hook precmd _secretbar_context
       '';
+
+      # secret: unlock exports BW_SESSION into this shell; flag variants
+      # and help go through the CLI (Touch ID, keychain, -h).
+      nixfiles.zshFunctions = "source ~/.config/secret/secret-shell.zsh";
+
+      # secret completions live in a deployable, testable file.
+      nixfiles.zshCompletions = "source ~/.config/secret/secret-completion.zsh";
 
       # secret: bash twin of the zsh completion, same cache file. Registers one
       # function at startup; the cache is touched only on TAB.

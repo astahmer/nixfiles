@@ -166,15 +166,13 @@
 
         # An absolute autoload plus compdef registers the cached completion
         # without invalidating the `compinit -C` dump.
-        programs.zsh.initContent = lib.mkIf (withCompletions != { }) (
-          lib.mkAfter (
-            lib.concatStrings (
-              lib.mapAttrsToList (name: _: ''
-                if [[ -r ${completionDir}/_${name} ]]; then
-                  autoload -Uz ${completionDir}/_${name} && compdef _${name} ${name}
-                fi
-              '') withCompletions
-            )
+        nixfiles.zshCompletions = lib.mkIf (withCompletions != { }) (
+          lib.concatStrings (
+            lib.mapAttrsToList (name: _: ''
+              if [[ -r ${completionDir}/_${name} ]]; then
+                autoload -Uz ${completionDir}/_${name} && compdef _${name} ${name}
+              fi
+            '') withCompletions
           )
         );
       };

@@ -104,7 +104,7 @@
         # only the snapshot store, never the repository, the pnpm global install or the live ~/.dsh profile, so it
         # still works after an agent breaks the main install.
         home.shellAliases.dsh-lkg = "dsh-recover";
-        programs.zsh.initContent = lib.mkAfter ''
+        nixfiles.zshFunctions = ''
           dsh() {
             fnm exec --using=v24.11.1 -- dsh "$@"
           }
