@@ -8,7 +8,17 @@ if [ "${#repos[@]}" -eq 0 ]; then
   if [ -n "${NH_FLAKE:-}" ]; then
     repos+=("$NH_FLAKE")
   fi
-  repos+=("$PWD")
+  # The current folder counts only when its repository is a flake. Any other
+  # repository keeps its worktree links: Nix is not about to read it, and other
+  # programs may be working in those worktrees.
+  here="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  if [ -n "$here" ]; then
+    if [ -f "$here/flake.nix" ]; then
+      repos+=("$here")
+    elif [ "$(git config --get extensions.relativeworktrees || true)" = true ]; then
+      echo "nixfiles-absolute-worktrees: left the worktrees of $here alone (no flake.nix there)" >&2
+    fi
+  fi
 fi
 
 for repo in "${repos[@]}"; do
