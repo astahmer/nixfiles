@@ -8,6 +8,21 @@
   enableHybrid ? false,
 }:
 
+let
+  # The folder as it was before default.nix was reformatted: the same bytes keep the same app signature, so macOS keeps
+  # its microphone permission. Drop it with the next real change to the app.
+  hybridSource = builtins.path {
+    name = "nearfield-fast";
+    path =
+      builtins.fetchTree {
+        type = "github";
+        owner = "astahmer";
+        repo = "nixfiles";
+        rev = "ab35e32b115a748481aea1b865ff0a52f1b0255a";
+      }
+      + "/packages/nearfield-fast";
+  };
+in
 stdenv.mkDerivation (finalAttrs: {
   pname = "nearfield-fast";
   version = "2.3.1";
@@ -69,7 +84,7 @@ stdenv.mkDerivation (finalAttrs: {
         --set INWORLD_MODEL ${finalAttrs.hybridWeights} \
         --set NEARFIELD_ENGINE ${./engine.py} \
         --set NEARFIELD_FAST "$engine" \
-        --add-flags ${./.}/hybrid-engine.py
+        --add-flags ${hybridSource}/hybrid-engine.py
       engine="$out/libexec/nearfield-hybrid-engine"
       "$engine" --gate-only
     ''}
