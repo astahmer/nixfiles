@@ -46,10 +46,11 @@ compadd() {
   done
 }
 compdef() { :; }
+source "$SECRET_COMP_ZSH"
+# After the source, which defines the real one.
 _secret_alias_cache() {
   printf 'github-token\tnixfiles/github-token\tpassword\ngemini-api-key\tnixfiles/gemini-api-key\tpassword\n'
 }
-source "$SECRET_COMP_ZSH"
 
 words=(secret g)
 CURRENT=2

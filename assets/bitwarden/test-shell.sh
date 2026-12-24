@@ -34,6 +34,11 @@ chmod +x "$tmp/bin/security"
 export PATH="$tmp/bin:$PATH"
 export FAKE_SHELL_LOG="$tmp/log.txt"
 export FAKE_STORED="stored-token"
+# The session lives in the keychain on macOS and in this file elsewhere.
+export SECRET_SESSION_FILE="$tmp/config/secret/session"
+printf 'file-token' > "$SECRET_SESSION_FILE"
+stored_session="file-token"
+if [ "$(uname -s)" = "Darwin" ]; then stored_session="$FAKE_STORED"; fi
 
 pass=0
 fail=0
@@ -81,7 +86,7 @@ assert_eq "$(zsh_run 'secret unlock --helper; printf "|%s|" "$BW_SESSION"')" $'s
 assert_eq "$(rg -c -- 'cli:unlock --helper' "$FAKE_SHELL_LOG" || echo 0)" "1" "unlock --helper reaches the CLI"
 
 : > "$FAKE_SHELL_LOG"
-assert_eq "$(zsh_run 'secret unlock --store; printf "|%s|" "$BW_SESSION"')" $'secret: unlocked for this shell\n|stored-token|' "unlock --store exports the stored session"
+assert_eq "$(zsh_run 'secret unlock --store; printf "|%s|" "$BW_SESSION"')" $'secret: unlocked for this shell\n'"|$stored_session|" "unlock --store exports the stored session"
 assert_eq "$(rg -c -- 'cli:unlock --store' "$FAKE_SHELL_LOG" || echo 0)" "1" "unlock --store delegates to the CLI"
 
 echo "secret shell tests: $pass passed, $fail failed"

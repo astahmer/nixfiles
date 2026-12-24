@@ -44,9 +44,11 @@
       secret = pkgs.runCommand "secret" { } ''
         mkdir -p $out/bin $out/share/man/man1
         ln -s ${secretWrapper}/bin/secret $out/bin/secret
-        ${lib.optionalString (builtins.pathExists "${secretPackage}/share/man/man1/secret.1.gz") ''
+        # Looked up while building: builtins.pathExists would have to build the
+        # package during evaluation, which `nix flake check --no-build` refuses.
+        if [ -e ${secretPackage}/share/man/man1/secret.1.gz ]; then
           install -m644 ${secretPackage}/share/man/man1/secret.1.gz $out/share/man/man1/secret.1.gz
-        ''}
+        fi
       '';
       sshSecretConfig = ../.secret.json;
       # Global-scope secret aliases are git-synced through the nixfiles clone.

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   check:
-    name: Check flake and profiles
+    name: Check flake
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -23,7 +23,22 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run repository checks
-        run: nix develop --command bash scripts/check.sh
+        run: |
+          nix develop --command jj git init --colocate
+          nix develop --command bash scripts/check.sh
+
+  macbook:
+    name: Evaluate the macbook profile
+    # Its devenv input patches nixpkgs during evaluation, which only a Mac can build.
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Evaluate Home Manager profile
         run: |

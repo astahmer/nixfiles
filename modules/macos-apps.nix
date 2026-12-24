@@ -8,7 +8,6 @@
       ...
     }:
     let
-      system = pkgs.stdenv.hostPlatform.system;
       crisp = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.crisp;
       thaw = pkgs.thaw;
       notunes = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.notunes;
@@ -21,7 +20,6 @@
       tldrawOffline = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.tldraw-offline;
       whatsappBin = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.whatsapp-bin;
       zed = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.zed;
-      shiftshift = inputs.self.packages.${system}.shiftshift;
       googleChrome = pkgs."google-chrome";
       visualStudioCode = pkgs.vscode;
       cursor = pkgs."code-cursor";
@@ -97,7 +95,7 @@
         "WhatsApp.app" = "${whatsappBin}/Applications/WhatsApp.app";
         "Zed.app" = "${zed}/Applications/Zed.app";
         "noTunes.app" = "${notunes}/Applications/noTunes.app";
-        # "shiftshift.app" = "${shiftshift}/Applications/shiftshift.app";  # disabled 2026-11-28
+        # "shiftshift.app" = "${inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.shiftshift}/Applications/shiftshift.app";  # disabled 2026-11-28
         "tldraw offline.app" = "${tldrawOffline}/Applications/tldraw offline.app";
       };
       allMacosAppSources = macosAppSources // config.macosAppSources;

@@ -331,11 +331,13 @@ in
                 '';
               };
 
-              home.activation.vicinaeKwinShortcut = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-                ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kwinrc --group Plugins --key vicinae-hotkeyEnabled true || true
-                ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kglobalshortcutsrc --group kwin --key VicinaeToggle "Alt+Space,none,Vicinae: Toggle" || true
-                /usr/bin/qdbus6 org.kde.KWin /KWin reconfigure || true
-              '';
+              home.activation.vicinaeKwinShortcut =
+                inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ]
+                  ''
+                    ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kwinrc --group Plugins --key vicinae-hotkeyEnabled true || true
+                    ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kglobalshortcutsrc --group kwin --key VicinaeToggle "Alt+Space,none,Vicinae: Toggle" || true
+                    /usr/bin/qdbus6 org.kde.KWin /KWin reconfigure || true
+                  '';
 
               # Spectacle's Print shortcut opens the GUI. keyd intercepts the
               # single Print key (its chords are unreliable) and captures the
@@ -439,14 +441,14 @@ in
               home.activation.maocodeInhibitPolkit =
                 let
                   rule = pkgs.writeText "50-maocode-inhibit.rules" ''
-                  // nixfiles hosts/cachyos: let astahmer hold logind sleep/idle block inhibitors from SSH sessions (polkit treats them as
-                  // non-local, where inhibit-block-sleep needs an admin). maocode landers, remote test runs and maocode servers keep the box
-                  // awake only while they work; PowerDevil honours a sleep block and may still suspend once it is released.
-                  polkit.addRule(function (action, subject) {
-                    if ((action.id == "org.freedesktop.login1.inhibit-block-sleep" || action.id == "org.freedesktop.login1.inhibit-block-idle") && subject.user == "astahmer") {
-                      return polkit.Result.YES;
-                    }
-                  });
+                    // nixfiles hosts/cachyos: let astahmer hold logind sleep/idle block inhibitors from SSH sessions (polkit treats them as
+                    // non-local, where inhibit-block-sleep needs an admin). maocode landers, remote test runs and maocode servers keep the box
+                    // awake only while they work; PowerDevil honours a sleep block and may still suspend once it is released.
+                    polkit.addRule(function (action, subject) {
+                      if ((action.id == "org.freedesktop.login1.inhibit-block-sleep" || action.id == "org.freedesktop.login1.inhibit-block-idle") && subject.user == "astahmer") {
+                        return polkit.Result.YES;
+                      }
+                    });
                   '';
                   dest = "/etc/polkit-1/rules.d/50-maocode-inhibit.rules";
                 in

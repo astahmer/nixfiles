@@ -150,10 +150,20 @@
           formatter = pkgs.nixfmt;
 
           devShells.default = pkgs'.mkShell {
+            # Everything scripts/check.sh calls: the GitHub workflow has only this shell.
             packages = [
+              pkgs'.ast-grep
               pkgs'.bashInteractive
+              pkgs'.bun
               pkgs'.deadnix
+              pkgs'.git
+              pkgs'.jq
+              pkgs'.jujutsu
               pkgs'.nixfmt
+              pkgs'.nodejs_24
+              pkgs'.oxlint
+              pkgs'.ripgrep
+              pkgs'.zsh
             ];
           };
 

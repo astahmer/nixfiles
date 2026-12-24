@@ -19,14 +19,16 @@ stdenv.mkDerivation (finalAttrs: {
     sha256 = "37d11f729d099010f16b5e15ca22cefab46fef0cba3c8c7f1a5efde8f499fb2d";
   };
 
-  nativeBuildInputs = [ makeWrapper unzip ];
+  nativeBuildInputs = [
+    makeWrapper
+    unzip
+  ];
   strictDeps = true;
   dontFixup = true; # Preserve the signatures and install names of binary wheels.
-  wheels =
-    map fetchurl (
-      (builtins.fromJSON (builtins.readFile ./wheels.json))
-      ++ lib.optionals enableHybrid (builtins.fromJSON (builtins.readFile ./hybrid-wheels.json))
-    );
+  wheels = map fetchurl (
+    (builtins.fromJSON (builtins.readFile ./wheels.json))
+    ++ lib.optionals enableHybrid (builtins.fromJSON (builtins.readFile ./hybrid-wheels.json))
+  );
   hybridWeights = fetchurl {
     url = "https://huggingface.co/inworld/voice-isolator/resolve/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/denoiser_realtime.safetensors";
     name = "inworld-denoiser-realtime.safetensors";

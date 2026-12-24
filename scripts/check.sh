@@ -9,7 +9,7 @@ fi
 
 cd "$root"
 
-nixfiles-absolute-worktrees "$root"
+bash scripts/absolute-worktrees.sh "$root"
 
 if ! command -v jj >/dev/null 2>&1; then
   echo "nixfiles-check: jj is required for revision and whitespace checks" >&2
@@ -105,11 +105,12 @@ jj --color never diff --git | awk '
   }
   END { exit failed }
 '
+nix flake check --no-build "$root"
+assets/bitwarden/test-completions.sh
+assets/bitwarden/test-shell.sh
 if command -v swift >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
   SECRET_SOURCE_ROOT="$(jq -r '.inputs["secret-cli"].path' <<< "$flake_inputs")/secret" \
     bun test assets/bitwarden/secret.test.ts
-  assets/bitwarden/test-completions.sh
-  assets/bitwarden/test-shell.sh
   if [ -x assets/bitwarden/node_modules/.bin/tsc ]; then
     (cd assets/bitwarden && bun run typecheck)
   else
@@ -117,8 +118,6 @@ if command -v swift >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
   fi
 elif command -v bun >/dev/null 2>&1; then
   SECRET_IMPL=ts bun test assets/bitwarden/secret.test.ts
-  assets/bitwarden/test-completions.sh
-  assets/bitwarden/test-shell.sh
   if [ -x assets/bitwarden/node_modules/.bin/tsc ]; then
     (cd assets/bitwarden && bun run typecheck)
   else
@@ -127,4 +126,3 @@ elif command -v bun >/dev/null 2>&1; then
 else
   echo "nixfiles-check: skipping secret regression tests (bun not on PATH)" >&2
 fi
-nix flake check --no-build "$root"

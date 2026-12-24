@@ -262,7 +262,6 @@ in
           pkgs.nix
           pkgs.nixfmt
           pkgs.oxlint
-          nixfilesAbsoluteWorktrees
         ];
         runtimeEnv = {
           EMILINT_SOURCE = inputs.emilint;
