@@ -236,7 +236,7 @@ describe("status and help", () => {
 
   test("help lists all commands", () => {
     expect(runSecret({ args: ["-h"] }).stdout.replaceAll("\n", " ")).toContain(
-      "status|unlock|lock|list|search|get|set|edit|id|totp|source|pull|pin|rotate|rm|unset|mv|init|env|run|print|global|prune|lint|doctor|recent|history",
+      "status|unlock|lock|list|search|get|set|edit|id|totp|source|pull|pin|rotate|rm|unset|mv|init|env|run|print|global|prune|unaliased|lint|doctor|recent|history|audit|scan|mcp|version",
     );
   });
 
@@ -260,7 +260,7 @@ describe("status and help", () => {
 
   test("--help is accepted", () => {
     expect(runSecret({ args: ["--help"], mergeStderr: true }).stdout.split("\n")[0]).toBe(
-      "Usage: secret <status|unlock|lock|list|search|get|set|edit|id|totp|source|pull|pin|rotate|rm|unset|mv|init|env|run|print|global|prune|lint|doctor|recent|history> [options]",
+      "Usage: secret <status|unlock|lock|list|search|get|set|edit|id|totp|source|pull|pin|rotate|rm|unset|mv|init|env|run|print|global|prune|unaliased|lint|doctor|recent|history|audit|scan|mcp|version> [options]",
     );
   });
 });
@@ -1047,11 +1047,15 @@ describe("daemon mode (bw serve over a unix socket)", () => {
 
   test("denied daemon requests fail reads and fall back to spawn status", () => {
     writeFileSync(daemonMissing, "");
-    expect(runSecret({ args: ["env", "--output", "x"] }).exitCode).not.toBe(0);
-    expect(runSecret({ args: ["status"], env: lockedStatus }).stdout).toBe(
-      "locked — unlock with: secret unlock --store",
-    );
-    rmSync(daemonMissing, { force: true });
+    try {
+      expect(runSecret({ args: ["env", "--output", "x"] }).exitCode).not.toBe(0);
+      expect(runSecret({ args: ["status"], env: lockedStatus }).stdout).toBe(
+        "locked — unlock with: secret unlock --store",
+      );
+    } finally {
+      // A leftover marker keeps the fake daemon locked for every later test.
+      rmSync(daemonMissing, { force: true });
+    }
   });
 
   test("daemon recovers after denied requests (output scrubbed)", () => {
@@ -1232,7 +1236,7 @@ describe("backend selection, env --export, scrubbing, check", () => {
   test("unknown backend fails with available list", () => {
     writeFileSync(globalConfig, '{ "backend": "doesnotexist" }\n');
     expect(runSecret({ args: ["status"], cwd: backendDir, mergeStderr: true }).stdout).toBe(
-      "secret: unknown vault backend 'doesnotexist' (available: bitwarden, keychain)",
+      "secret: unknown vault backend 'doesnotexist' (available: bitwarden, keychain, 1password)",
     );
   });
 
