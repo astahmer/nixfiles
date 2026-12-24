@@ -72,13 +72,6 @@
       url = "github:astahmer/shiftshift-app";
     };
 
-    # Tokitoki's source flake provides the reproducible Bun/CLI package. The
-    # local Home Manager module below adds secret-backed config and the macOS
-    # menu-bar LaunchAgent on top of that package.
-    tokitoki = {
-      url = "github:astahmer/tokitoki";
-    };
-
     # Reusable project skills from a plain source repository; Home Manager
     # assembles them with the machine-local skill overlay.
     agents = {
@@ -200,9 +193,6 @@
             secret = pkgs'.callPackage ./packages/secret {
               secretSource = "${inputs.secret-cli}/secret";
             };
-            tokitoki = pkgs'.callPackage ./packages/tokitoki {
-              tokitokiSource = inputs.tokitoki;
-            };
             zed = pkgs'.callPackage ./packages/zed { };
           }
           // pkgs.lib.optionalAttrs (system == "aarch64-darwin") {
@@ -229,9 +219,6 @@
                 inherit version;
               };
             t3code-bin = pkgs'.callPackage ./packages/t3code-bin { };
-            tokitoki-menubar = pkgs'.callPackage ./packages/tokitoki-menubar {
-              tokitokiSource = inputs.tokitoki;
-            };
             tidyports = pkgs'.callPackage ./packages/tidyports { };
             tldraw-offline = pkgs'.callPackage ./packages/tldraw-offline { };
             whatsapp-bin = pkgs'.callPackage ./packages/whatsapp-bin { };

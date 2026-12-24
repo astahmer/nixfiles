@@ -41,7 +41,6 @@ To add a new module, create a `.nix` file under `modules/`, expose it under `con
   declarations in dshfiles, not `assets/dsh/`.
 - The pinned `agents` flake input is the base (user-global `AGENTS.md` contract, durable user preferences + portable skills); `assets/.agents/` overlays machine-specific skills and memory. Home Manager combines both and deploys the contract to `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`, and `~/.copilot/instructions/` on every machine.
 - The source split and migration procedure are documented in [`docs/agent-sources.md`](docs/agent-sources.md).
-- `assets/tokitoki/` contains the value-free Tokitoki configuration template; secret-backed runtime projection and macOS startup are documented in [`docs/tokitoki.md`](docs/tokitoki.md).
 - `assets/executor/` keeps the local [Executor](https://executor.sh) integration config and seeder. The `nixfiles.executor.enable` option defaults to `false`; when enabled, Home Manager deploys the client MCP entries and seeds Executor after `nixbootstrap` or when activation inputs change.
 - `.references/` contains cloned reference repositories used for comparison and pattern mining.
 
@@ -92,9 +91,6 @@ The default user is `astahmer`. Change `nixfiles.username` in `modules/global-op
 ### Secrets and MCP credentials
 
 The global `secret` command, project-local `.secret.json` files, Bitwarden, and the explicit `.env` projection flow are documented in [`docs/bitwarden.md`](docs/bitwarden.md). The full secrets system (backends, biometric cache, leak-guarded `secret run`, CI checks, SecretBar) is documented in [`docs/secrets.md`](docs/secrets.md).
-
-Tokitoki's secret-backed configuration and automatic macOS menu-bar startup are
-documented in [`docs/tokitoki.md`](docs/tokitoki.md).
 
 The global MCP config templates under `assets/.config/opencode/opencode.json`, `assets/.cursor/mcp.json`, and `assets/vscode/mcp.json` retain the Executor entries. Home Manager filters those entries out while `nixfiles.executor.enable` is false.
 
@@ -291,7 +287,6 @@ using it.
 - `modules/git.nix` for git defaults
 - `modules/bitwarden.nix` for Bitwarden, `rbw`, and the scoped `secret` CLI; see [`docs/bitwarden.md`](docs/bitwarden.md)
 - `modules/ryu.nix` for `jj-ryu` on both macOS and NixOS
-- `modules/tokitoki.nix` for Tokitoki usage analytics, secret-backed quota keys, and the macOS menu-bar LaunchAgent
 - `modules/agents.nix` for Executor config deployment (`~/.executor/`), MCP configs, and global Copilot agent skills
 
 The coding profile also installs `calldiff`, a call-stack diff CLI for agentic

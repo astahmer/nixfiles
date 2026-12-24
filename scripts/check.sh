@@ -45,22 +45,6 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 jq -e '
-  .poll.enabled == true
-  and ([.poll.extraKeys[].id] | sort == [
-    "opencode-go-alex",
-    "opencode-go-manu",
-    "opencode-go-mathias"
-  ])
-  and ([.poll.extraKeys[].provider] | all(. == "opencode-go"))
-  and ([.poll.extraKeys[].key] | sort == [
-    "__TOKITOKI_SECRET_OPENCODE_GO_ALEX__",
-    "__TOKITOKI_SECRET_OPENCODE_GO_MANU__",
-    "__TOKITOKI_SECRET_OPENCODE_GO_MATHIAS__"
-  ])
-  and ((.budgets.accounts // {}) | has("openrouter") | not)
-  and ((.ui.previewHidden // []) | index("openrouter") | not)
-' assets/tokitoki/config.template.json >/dev/null
-jq -e '
   ["devenv", "qmd", "jjw", "secret-cli"] as $required
   | ([.updates[].name] as $names | ($required - $names) | length == 0)
 ' scripts/update-pins.json >/dev/null

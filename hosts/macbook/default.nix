@@ -39,7 +39,6 @@ in
           hm.ryu
           hm.drydock
           hm.codexConfig
-          hm.tokitoki
           hm.t3code
           hm.dsh
           hm.coding
@@ -59,6 +58,25 @@ in
               home.packages = [ pkgs."karabiner-elements" ];
 
               home.file.".config/karabiner/karabiner.json".source = ./karabiner.json;
+            }
+          )
+          (
+            { pkgs, ... }:
+            {
+              # Tokitoki is gone (2026-12-24), but its two jobs were installed by its own activation script, so Home
+              # Manager does not know them: stop them and drop their generated plists. Its data stays. Delete this
+              # entry once the Mac and m1 have applied it.
+              home.activation.tokitokiJobsGone = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                . ${import ../../lib/activation.nix { inherit pkgs; }}
+                for label in org.nix-community.home.tokitoki org.nix-community.home.tokitoki-sync; do
+                  plist="$HOME/Library/LaunchAgents/$label.plist"
+                  if [ -e "$plist" ]; then
+                    nixfiles_launch_agent_bootout "$label"
+                    ${pkgs.coreutils}/bin/rm -f "$plist"
+                    echo "tokitoki: stopped and removed $label" >&2
+                  fi
+                done
+              '';
             }
           )
           (
