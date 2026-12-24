@@ -664,11 +664,11 @@
     "secret-cli": {
       "flake": false,
       "locked": {
-        "lastModified": 1798134225,
-        "narHash": "sha256-pV8OsC4SV8vlZfQp9XzWF5YzXH6JZSGyatOzu/gXwJw=",
+        "lastModified": 1798140548,
+        "narHash": "sha256-0h+zbUfMuRXc+7dXbnQd0yCj6+kuos+t1o4ltTekTbA=",
         "owner": "astahmer",
         "repo": "secret-cli",
-        "rev": "363cbddbc1d960a331abc9ab7b39d34e3894c0d4",
+        "rev": "50782ef7766762c5c6819b02ba3a0bf3ff1c0878",
         "type": "github"
       },
       "original": {
