@@ -28,8 +28,8 @@ jobs:
           nix develop --command bash scripts/check.sh
 
   macbook:
-    name: Evaluate the macbook profile
-    # Its devenv input patches nixpkgs during evaluation, which only a Mac can build.
+    name: Check the macbook profile
+    # Its devenv input patches nixpkgs during evaluation, which only a Mac can build. The secret CLI is Swift.
     runs-on: macos-latest
     steps:
       - name: Check out repository
@@ -43,3 +43,7 @@ jobs:
       - name: Evaluate Home Manager profile
         run: |
           nix eval .#homeConfigurations.macbook.activationPackage.drvPath
+
+      - name: Test the secret CLI
+        run: |
+          nix develop --command bun test assets/bitwarden/secret.test.ts

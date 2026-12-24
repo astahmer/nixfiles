@@ -108,21 +108,17 @@ jj --color never diff --git | awk '
 nix flake check --no-build "$root"
 assets/bitwarden/test-completions.sh
 assets/bitwarden/test-shell.sh
-if command -v swift >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
+# The Swift package builds only on macOS; the GitHub workflow runs this suite in its Mac job.
+if [ "$(uname -s)" != Darwin ]; then
+  echo "nixfiles-check: skipping the secret suite (Swift CLI, macOS only)" >&2
+elif command -v swift >/dev/null 2>&1; then
   SECRET_SOURCE_ROOT="$(jq -r '.inputs["secret-cli"].path' <<< "$flake_inputs")/secret" \
     bun test assets/bitwarden/secret.test.ts
-  if [ -x assets/bitwarden/node_modules/.bin/tsc ]; then
-    (cd assets/bitwarden && bun run typecheck)
-  else
-    echo "nixfiles-check: skipping secret typecheck (run 'bun install' in assets/bitwarden first)" >&2
-  fi
-elif command -v bun >/dev/null 2>&1; then
-  SECRET_IMPL=ts bun test assets/bitwarden/secret.test.ts
-  if [ -x assets/bitwarden/node_modules/.bin/tsc ]; then
-    (cd assets/bitwarden && bun run typecheck)
-  else
-    echo "nixfiles-check: skipping secret typecheck (run 'bun install' in assets/bitwarden first)" >&2
-  fi
 else
-  echo "nixfiles-check: skipping secret regression tests (bun not on PATH)" >&2
+  echo "nixfiles-check: skipping the secret suite (swift not on PATH; run 'xcode-select --install')" >&2
+fi
+if [ -x assets/bitwarden/node_modules/.bin/tsc ]; then
+  (cd assets/bitwarden && bun run typecheck)
+else
+  echo "nixfiles-check: skipping secret typecheck (run 'bun install' in assets/bitwarden first)" >&2
 fi
