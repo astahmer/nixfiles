@@ -1,7 +1,10 @@
 {
-  inputs,
+  config,
   ...
 }:
+let
+  hm = config.flake.modules.homeManager;
+in
 {
   config.flake.modules.homeManager.bitwarden =
     {
@@ -11,45 +14,7 @@
       ...
     }:
     let
-      secretPackage = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.secret;
-      secretBin = "${secretPackage}/bin/secret";
-      secretWrapper = pkgs.writeShellApplication {
-        name = "secret";
-        runtimeInputs = [
-          pkgs.bitwarden-cli
-          pkgs._1password-cli
-          pkgs.coreutils
-        ];
-        text = ''
-          # Unlock must never inherit a (possibly stale) session: it would
-          # corrupt bw's protected auto-unlock key. The CLI also strips it.
-          if [ -z "''${BW_SESSION:-}" ] && [ "''${1:-}" != "unlock" ]; then
-            stored=""
-            if [ "$(uname -s)" = "Darwin" ]; then
-              stored="$(security find-generic-password -a bitwarden-session -s secret-cli -w 2>/dev/null || true)"
-            fi
-            if [ -z "$stored" ] && [ -r "''${SECRET_SESSION_FILE:-$HOME/.config/secret/session}" ]; then
-              stored="$(cat "''${SECRET_SESSION_FILE:-$HOME/.config/secret/session}")"
-            fi
-            if [ -n "$stored" ]; then
-              export BW_SESSION="$stored"
-            fi
-          fi
-          exec ${secretBin} "$@"
-        '';
-      };
-      # The wrapper is what lands on PATH, so its store path must also carry
-      # the man page: `man secret` reads the profile's share/man, not a
-      # dependency's.
-      secret = pkgs.runCommand "secret" { } ''
-        mkdir -p $out/bin $out/share/man/man1
-        ln -s ${secretWrapper}/bin/secret $out/bin/secret
-        # Looked up while building: builtins.pathExists would have to build the
-        # package during evaluation, which `nix flake check --no-build` refuses.
-        if [ -e ${secretPackage}/share/man/man1/secret.1.gz ]; then
-          install -m644 ${secretPackage}/share/man/man1/secret.1.gz $out/share/man/man1/secret.1.gz
-        fi
-      '';
+      secret = config.secretCli.package;
       sshSecretConfig = ../.secret.json;
       # Global-scope secret aliases are git-synced through the nixfiles clone.
       # The symlink targets the clone (via the ~/.config/nixfiles stable
@@ -60,6 +25,8 @@
       sshPublicKey = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
     in
     {
+      imports = [ hm.secretCli ];
+
       home.file.".config/secret/secret-completion.zsh".source = ../assets/bitwarden/secret-completion.zsh;
       home.file.".config/secret/secret-completion.bash".source =
         ../assets/bitwarden/secret-completion.bash;
@@ -71,7 +38,6 @@
         pkgs.rbw
         # The secret CLI's 1password backend shells out to `op`.
         pkgs._1password-cli
-        secret
       ];
 
       home.sessionVariables.SSH_AUTH_SOCK = "${config.home.homeDirectory}/.bitwarden-ssh-agent.sock";
