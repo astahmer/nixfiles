@@ -29,8 +29,9 @@ in
           hm.shell
           { nixfiles.homeName = config.nixfiles.linuxHomeName; }
           { nixfiles.node = inputs.nixpkgs-node.legacyPackages.${config.nixfiles.linuxSystem}.nodejs_24; }
-          # hm.bitwarden stays off here: besides the `secret` CLI, which builds on
-          # Linux, it replaces the SSH key and the agent socket of the machine.
+          # The `secret` command alone. hm.bitwarden stays off here: it also
+          # replaces the SSH key and the agent socket of the machine.
+          hm.secretCli
           hm.ssh
           hm.git
           hm.jujutsu
