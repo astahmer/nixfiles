@@ -3,8 +3,8 @@
   ...
 }:
 {
-  # The `secret` command and nothing else: no SSH key, agent socket, session
-  # variable or activation step. hm.bitwarden builds the full setup on top.
+  # The `secret` command and its shell files, nothing else: no SSH key, agent
+  # socket, session variable or activation step. hm.bitwarden builds the full setup on top.
   config.flake.modules.homeManager.secretCli =
     {
       pkgs,
@@ -62,5 +62,12 @@
       };
 
       config.home.packages = [ secret ];
+
+      # The shell module sources these in every shell, so they come with the command.
+      config.home.file.".config/secret/secret-completion.zsh".source =
+        ../assets/bitwarden/secret-completion.zsh;
+      config.home.file.".config/secret/secret-completion.bash".source =
+        ../assets/bitwarden/secret-completion.bash;
+      config.home.file.".config/secret/secret-shell.zsh".source = ../assets/bitwarden/secret-shell.zsh;
     };
 }
