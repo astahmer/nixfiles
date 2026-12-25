@@ -106,6 +106,7 @@ in
           hm.devClis
           hm.notreFleetWorker
           hm.fleetSweep
+          hm.oldViews
 
           (
             { ... }:
@@ -141,6 +142,15 @@ in
                   "astahmer@cachyos-x8664-alex"
                   "emi-wsl"
                 ];
+                onlyLocalHostName = "MacBook-Pro-de-Alexandre-2";
+              };
+
+              # Sundays: old jj operation views of the busiest repository go into an archive; the last 7 days stay.
+              nixfiles.oldViews = {
+                enable = true;
+                repo = "/Users/${username}/dev/maocode";
+                archive = "/Users/${username}/dev/maocode-old-views";
+                copyTo = "m1-perso:maocode-old-views";
                 onlyLocalHostName = "MacBook-Pro-de-Alexandre-2";
               };
 
