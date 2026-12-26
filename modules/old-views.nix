@@ -9,7 +9,7 @@
     }:
     let
       cfg = config.nixfiles.oldViews;
-      script = "${cfg.archive}/weekly.py";
+      script = "${cfg.archive}/nightly.py";
 
       # The macbook profile is shared by several Macs; only the one that holds the repository packs it.
       pack = pkgs.writeShellApplication {
@@ -28,14 +28,14 @@
     in
     {
       options.nixfiles.oldViews = {
-        enable = lib.mkEnableOption "the weekly packing of old jj operation views into an archive";
+        enable = lib.mkEnableOption "the nightly packing of old jj operation views into an archive";
         repo = lib.mkOption {
           type = lib.types.str;
           description = "jj repository whose old views are packed.";
         };
         archive = lib.mkOption {
           type = lib.types.str;
-          description = "Folder of the archives; it also holds weekly.py.";
+          description = "Folder of the archives; it also holds nightly.py.";
         };
         copyTo = lib.mkOption {
           type = lib.types.str;
@@ -55,7 +55,6 @@
             EnvironmentVariables.PATH = "${config.home.profileDirectory}/bin:/usr/bin:/bin";
             StartCalendarInterval = [
               {
-                Weekday = 0;
                 Hour = 5;
                 Minute = 0;
               }
